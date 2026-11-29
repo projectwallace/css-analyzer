@@ -1,5 +1,5 @@
 import { test, expect, expectTypeOf } from 'vitest'
-import { analyze } from './analyzer.ts'
+import { analyze, create_analyzer } from './analyzer.ts'
 import { define_collector } from './define-collector.ts'
 import { create_counter } from './counter.ts'
 import { DIMENSION, FUNCTION, HASH, IDENTIFIER, STYLE_RULE } from '@projectwallace/css-parser'
@@ -400,4 +400,10 @@ test.each([
 	const result = analyze(css, { colors: hash_colors(), selectors: selector_count() })
 	expect(result.colors.total).toBe(colors)
 	expect(result.selectors).toBe(selectors)
+})
+
+test('create_analyzer() collects over many inputs', () => {
+	const analyzer = create_analyzer({ rules: rule_count() })
+	expect(analyzer.add('a {}').add('b {} c {}')).toBe(analyzer)
+	expect(analyzer.result().rules).toBe(3)
 })
