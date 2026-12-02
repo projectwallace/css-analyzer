@@ -98,10 +98,11 @@ export function validate_property_registration(
 		issues.push({ type: 'missing_descriptor', descriptor: 'inherits' })
 	} else {
 		const value = inherits_value.trim()
-		const [node, ...rest] = parse_value(value).children
+		const parsed = parse_value(value)
+		const node = parsed.first_child
 		const valid =
 			node &&
-			rest.length === 0 &&
+			parsed.child_count === 1 &&
 			is_identifier(node) &&
 			(str_equals('true', node.name) || str_equals('false', node.name))
 		if (!valid) {
@@ -112,8 +113,9 @@ export function validate_property_registration(
 	let syntax: string | undefined
 	if (syntax_value !== undefined) {
 		const value = syntax_value.trim()
-		const [node, ...rest] = parse_value(value).children
-		if (node && rest.length === 0 && is_string(node)) {
+		const parsed = parse_value(value)
+		const node = parsed.first_child
+		if (node && parsed.child_count === 1 && is_string(node)) {
 			syntax = unquote(node.text).trim()
 		} else {
 			issues.push({ type: 'invalid_syntax', value })
@@ -138,12 +140,11 @@ export function validate_property_registration(
 		return issues
 	}
 	// Only single, non-composite, non-function values are checked against a single data type
-	const nodes = [...parsed.children]
 	const matcher = matchers[syntax.toLowerCase()]
-	if (!matcher || nodes.some((node) => is_function(node))) {
+	if (!matcher || parsed.some((node) => is_function(node))) {
 		return issues
 	}
-	if (nodes.length !== 1 || !matcher(nodes[0]!)) {
+	if (parsed.child_count !== 1 || !matcher(parsed.first_child)) {
 		issues.push({ type: 'mismatched_initial_value', value, syntax })
 	}
 	return issues
