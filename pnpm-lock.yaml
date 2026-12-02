@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@projectwallace/css-parser':
-        specifier: ~0.20.0
-        version: 0.20.0
+        specifier: ~0.20.1
+        version: 0.20.1
     devDependencies:
       '@projectwallace/preset-oxlint':
         specifier: ^0.0.13
@@ -579,8 +579,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@projectwallace/css-parser@0.20.0':
-    resolution: {integrity: sha512-DACi18aYryfiiEs/orFYB+1aE9uPkq8DmwwOkrKZydbwqPnP0hUl+0xESnIfbld2p2zF23ufJNfBZyV3HQD0/g==}
+  '@projectwallace/css-parser@0.20.1':
+    resolution: {integrity: sha512-l4xpTYqRpn1rnzAbTwIT2bqgvlYWyrWYox217MFXoV8Fv+UcRDuX9ewQywKfCaZZ60E5xpJ49PO3stoD5hzOOw==}
     engines: {pnpm: '>=11.0.0'}
 
   '@projectwallace/preset-oxlint@0.0.13':
@@ -1786,7 +1786,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.95.0':
     optional: true
 
-  '@projectwallace/css-parser@0.20.0': {}
+  '@projectwallace/css-parser@0.20.1': {}
 
   '@projectwallace/preset-oxlint@0.0.13(oxlint@1.95.0)':
     dependencies:

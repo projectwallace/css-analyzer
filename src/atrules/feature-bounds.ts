@@ -87,22 +87,40 @@ function bounds_of_range(node: FeatureRange, query: number): FeatureBound[] {
 	const location = to_location(node)
 	const feature = node.name.toLowerCase()
 	const bounds: FeatureBound[] = []
-	const children = node.children
 	// Where the feature is: everything before it is compared with `feature_first = false`
-	const name_index = children.findIndex(
-		(child) => is_identifier(child) && child.name.toLowerCase() === feature,
-	)
-	for (let i = 0; i < children.length; i++) {
-		// Only the comparison operators (`<=`, `>`, `=`) tell us something; the rest are names and numbers
-		const operator = children[i]!
-		const before = i < name_index
-		// The number is next to the operator, on the side that is not the feature
-		const number = read_number(before ? children[i - 1] : children[i + 1])
-		const found = range_direction(operator.text, !before)
+	let name_index = -1
+	node.some((child, i) => {
+		if (is_identifier(child) && child.name.toLowerCase() === feature) {
+			name_index = i
+			return true
+		}
+		return false
+	})
+	// Only the comparison operators (`<=`, `>`, `=`) tell us something; the rest are names and numbers.
+	// The number is next to the operator, on the side that is not the feature.
+	function add_bound(operator: CSSNode, number_node: CSSNode | undefined, feature_first: boolean) {
+		const number = read_number(number_node)
+		const found = range_direction(operator.text, feature_first)
 		if (number && found) {
 			bounds.push({ ...location, ...number, feature, ...found, query })
 		}
 	}
+	let previous: CSSNode | undefined
+	// An operator after the feature has its number in the next child
+	let pending: CSSNode | undefined
+	let i = 0
+	node.for_each((child) => {
+		if (pending) {
+			add_bound(pending, child, true)
+			pending = undefined
+		}
+		if (i++ < name_index) {
+			add_bound(child, previous, false)
+		} else {
+			pending = child
+		}
+		previous = child
+	})
 	return bounds
 }
 
