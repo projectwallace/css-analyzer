@@ -1,5 +1,5 @@
 import { summarize } from './counter.ts'
-import type { CountEntry, CountResult, Location } from './types.ts'
+import type { CountResult, Location } from './types.ts'
 
 type CountKeys = 'total' | 'total_unique' | 'unique' | 'sequence' | 'locations' | 'by_context'
 
@@ -26,11 +26,21 @@ export type Json<T> =
 				? { [K in keyof T]: Json<T[K]> }
 				: T
 
-function count_to_json(result: CountResult<string | number>): Record<string, unknown> {
-	const unique: [string, number][] = []
+type CountWithContexts = CountResult<string | number> & {
+	by_context?: Map<string, CountResult<string | number>>
+}
+
+function is_count_result(value: object): value is CountWithContexts {
+	return (value as { unique?: unknown }).unique instanceof Map
+}
+
+function count_to_json(result: CountWithContexts): Record<string, unknown> {
+	const { total, total_unique, unique, by_context, ...rest } = result
+
+	const counts: [string, number][] = []
 	const locations: [string, Location[]][] = []
-	for (const [item, entry] of result.unique as Map<string | number, CountEntry>) {
-		unique.push([String(item), entry.count])
+	for (const [item, entry] of unique) {
+		counts.push([String(item), entry.count])
 		if (entry.locations) {
 			locations.push([String(item), entry.locations])
 		}
@@ -38,28 +48,30 @@ function count_to_json(result: CountResult<string | number>): Record<string, unk
 
 	// Object.fromEntries defines own properties, so an item like `__proto__` is kept
 	const json: Record<string, unknown> = {
-		total: result.total,
-		total_unique: result.total_unique,
+		total,
+		total_unique,
 		uniqueness_ratio: summarize(result).uniqueness_ratio,
-		unique: Object.fromEntries(unique),
+		unique: Object.fromEntries(counts),
 	}
 	if (locations.length > 0) {
 		json.locations = Object.fromEntries(locations)
 	}
-	for (const [key, value] of Object.entries(result)) {
-		if (key !== 'total' && key !== 'total_unique' && key !== 'unique') {
-			// `sequence`, `by_context` and the results next to a count (`selectors.complexity`)
-			json[key] =
-				key === 'by_context'
-					? by_context_to_json(value as unknown as Map<string, CountResult<string | number>>)
-					: to_json(value)
-		}
+	if (by_context) {
+		json.by_context = by_context_to_json(by_context)
+	}
+	// `sequence` and the results next to a count (`selectors.complexity`)
+	for (const [key, value] of Object.entries(rest)) {
+		json[key] = to_json(value)
 	}
 	return json
 }
 
-function by_context_to_json(contexts: Map<string, CountResult<string | number>>) {
-	return Object.fromEntries(Array.from(contexts, ([context, counts]) => [context, to_json(counts)]))
+function by_context_to_json(by_context: Map<string, CountResult<string | number>>) {
+	const entries: [string, unknown][] = []
+	for (const [context, counts] of by_context) {
+		entries.push([context, to_json(counts)])
+	}
+	return Object.fromEntries(entries)
 }
 
 /** A copy of a result that survives `JSON.stringify`: counts become objects, nothing else changes */
@@ -70,8 +82,8 @@ export function to_json<T>(result: T): Json<T> {
 	if (typeof result !== 'object' || result === null) {
 		return result as Json<T>
 	}
-	if ((result as { unique?: unknown }).unique instanceof Map) {
-		return count_to_json(result as unknown as CountResult<string | number>) as Json<T>
+	if (is_count_result(result)) {
+		return count_to_json(result) as Json<T>
 	}
 	return Object.fromEntries(
 		Object.entries(result).map(([key, value]) => [key, to_json(value)]),
