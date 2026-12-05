@@ -27,51 +27,41 @@ const css = `
 .empty {}
 `
 
-/** The paths of keys, items and contexts of the result that the json does not have */
-function find_missing(
-	result: unknown,
-	json: unknown,
-	path: string,
-	missing: string[] = [],
-): string[] {
-	if (Array.isArray(result)) {
-		const converted = json as unknown[]
-		if (!Array.isArray(json) || converted.length !== result.length) {
-			missing.push(path)
-			return missing
-		}
-		result.forEach((item, index) =>
-			find_missing(item, converted[index], `${path}[${index}]`, missing),
-		)
-		return missing
+type Leaf = [path: string[], value: unknown]
+
+// Every value of a result with its path. Maps are read as objects, and a count entry is read the
+// way `to_json` writes it: `unique[item]` is the count, the locations are listed in `locations[item]`.
+function flatten(value: unknown, path: string[] = []): Leaf[] {
+	if (typeof value !== 'object' || value === null) {
+		return [[path, value]]
 	}
-	if (typeof result !== 'object' || result === null) {
-		return missing
+	const entries: [unknown, unknown][] = value instanceof Map ? [...value] : Object.entries(value)
+	if (entries.length === 0) {
+		return [[path, Array.isArray(value) ? [] : {}]]
 	}
-	for (const [key, value] of Object.entries(result)) {
-		const converted = (json as Record<string, unknown>)[key]
-		if (!Object.hasOwn(json as object, key)) {
-			missing.push(`${path}.${key}`)
-		} else if (value instanceof Map) {
-			const names = Object.keys(converted as object).sort()
-			if (names.join() !== [...value.keys()].map(String).sort().join()) {
-				missing.push(`${path}.${key}`)
-			}
-			if (key === 'by_context') {
-				for (const [context, counts] of value) {
-					find_missing(
-						counts,
-						(converted as Record<string, unknown>)[context],
-						`${path}.${key}.${context}`,
-						missing,
-					)
-				}
+	const is_unique = value instanceof Map && path.at(-1) === 'unique'
+	const leaves: Leaf[] = []
+	for (const [key, child] of entries) {
+		const next = [...path, String(key)]
+		if (is_unique) {
+			const { count, locations } = child as { count: number; locations?: Location[] }
+			leaves.push([next, count])
+			if (locations) {
+				leaves.push(...flatten(locations, [...path.slice(0, -1), 'locations', String(key)]))
 			}
 		} else {
-			find_missing(value, converted, `${path}.${key}`, missing)
+			leaves.push(...flatten(child, next))
 		}
 	}
-	return missing
+	return leaves
+}
+
+/** The paths in the result that the json does not have, or has with another value */
+function find_missing(result: unknown, json: unknown): string[] {
+	const found = new Map(flatten(json).map(([path, value]) => [path.join('\0'), value]))
+	return flatten(result)
+		.filter(([path, value]) => JSON.stringify(found.get(path.join('\0'))) !== JSON.stringify(value))
+		.map(([path]) => path.join('.'))
 }
 
 test.each([[undefined], [{ locations: true }]])(
@@ -81,7 +71,7 @@ test.each([[undefined], [{ locations: true }]])(
 		const json = to_json(result)
 
 		expect(JSON.parse(JSON.stringify(json))).toEqual(json)
-		expect(find_missing(result, json, 'result')).toEqual([])
+		expect(find_missing(result, json)).toEqual([])
 		// Not an empty tree
 		expect(json.selectors.total).toBeGreaterThan(0)
 		expect(json.atrules.media.features.total).toBe(result.atrules.media.features.total)
