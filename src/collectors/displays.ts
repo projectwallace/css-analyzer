@@ -5,9 +5,7 @@ import { lowercase_unless_var } from '../extract/shared.ts'
 
 const properties = new Set(['display'])
 
-export function displays<O extends CountOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
+export function displays(options: CountOptions = {}): CollectorDef<CountResult> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },

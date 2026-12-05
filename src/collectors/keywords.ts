@@ -5,9 +5,7 @@ import { keywords as global_keywords } from '../values/values.ts'
 import { define_counting_collector } from './shared.ts'
 import { no_value_walk } from '../extract/shared.ts'
 
-export function keywords<O extends CountOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
+export function keywords(options: CountOptions = {}): CollectorDef<CountResult> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },

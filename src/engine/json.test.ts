@@ -2,7 +2,7 @@ import { test, expect, expectTypeOf } from 'vitest'
 import { parse } from '@projectwallace/css-parser'
 import { create_counter, create_context_counter } from './counter.ts'
 import { to_json } from './json.ts'
-import type { CountResult, Location } from './types.ts'
+import type { Location } from './types.ts'
 
 const at = parse('\n  a{}').first_child!
 const loc = { line: 2, column: 3, start_offset: 3, end_offset: 6 }
@@ -60,11 +60,13 @@ test('entries with locations keep their locations', () => {
 	counter.add('a', at)
 	counter.add('a', at)
 
-	const json = to_json(counter.result() as CountResult<string, { locations: true }>)
-	expect(json.unique).toEqual({ a: { count: 2, locations: [loc, loc] } })
-	expectTypeOf(json.unique).toEqualTypeOf<
-		Record<string, { count: number; locations: Location[] }>
-	>()
+	const json = to_json(counter.result())
+	expect(json.unique).toEqual({ a: 2 })
+	expect(json.locations).toEqual({ a: [loc, loc] })
+	expectTypeOf(json.locations).toEqualTypeOf<Record<string, Location[]> | undefined>()
+
+	// Nothing to list without `locations`
+	expect(to_json(create_counter().result())).not.toHaveProperty('locations')
 })
 
 test('by_context is an object of counts', () => {
@@ -115,15 +117,8 @@ test('the input is not changed', () => {
 })
 
 test('the type follows the result', () => {
-	const result = create_counter<number>({ sequence: true }).result() as CountResult<
-		number,
-		{ sequence: true }
-	>
-	const json = to_json(result)
-	expectTypeOf(json.sequence).toEqualTypeOf<number[]>()
+	const json = to_json(create_counter<number>({ sequence: true }).result())
+	expectTypeOf(json.sequence).toEqualTypeOf<number[] | undefined>()
 	expectTypeOf(json.unique).toEqualTypeOf<Record<string, number>>()
 	expectTypeOf(json.uniqueness_ratio).toEqualTypeOf<number>()
-
-	const plain = to_json(create_counter().result() as CountResult<string, {}>)
-	expectTypeOf(plain).not.toHaveProperty('sequence')
 })

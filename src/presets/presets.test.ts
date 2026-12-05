@@ -194,7 +194,6 @@ describe('preset options', () => {
 
 	test('locations are off by default and can be turned on for every collector', () => {
 		const without = analyze_design_tokens(css)
-		// @ts-expect-error: `locations` only exists on the type when the option is `true`
 		expect(without.colors.unique.get('red')?.locations).toBeUndefined()
 
 		const tokens = analyze_design_tokens(css, { locations: true })
@@ -215,10 +214,8 @@ describe('preset options', () => {
 	})
 
 	test('the type of the map is exported, so it never has to be written by hand', () => {
-		expectTypeOf(design_tokens_collectors()).toEqualTypeOf<DesignTokensCollectors<{}>>()
-		expectTypeOf(design_tokens_collectors().font_sizes).toEqualTypeOf<
-			CollectorDef<CountResult<string, {}>>
-		>()
+		expectTypeOf(design_tokens_collectors()).toEqualTypeOf<DesignTokensCollectors>()
+		expectTypeOf(design_tokens_collectors().font_sizes).toEqualTypeOf<CollectorDef<CountResult>>()
 	})
 })
 

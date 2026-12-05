@@ -334,7 +334,7 @@ test.each([
 test('summarize_specificity only accepts the result of specificity()', () => {
 	const result = analyze('a {} #b {}', { s: specificity(), c: colors() })
 
-	expectTypeOf(result.s).toEqualTypeOf<SpecificityResult<{}>>()
+	expectTypeOf(result.s).toEqualTypeOf<SpecificityResult>()
 	expect(summarize_specificity(result.s).total).toBe(2)
 
 	// @ts-expect-error: the result of another collector is not a specificity result

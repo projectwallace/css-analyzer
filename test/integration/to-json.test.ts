@@ -136,7 +136,7 @@ test('font face locations only exist with locations', () => {
 
 	expect(JSON.stringify(without.font_faces)).not.toContain('locations')
 	expect(json.font_faces.locations).toHaveLength(1)
-	expectTypeOf(json.font_faces.locations).toEqualTypeOf<Location[]>()
+	expectTypeOf(json.font_faces.locations).toEqualTypeOf<Location[] | undefined>()
 })
 
 test('numeric series keep their sequence and are not summarized', () => {
@@ -145,7 +145,7 @@ test('numeric series keep their sequence and are not summarized', () => {
 
 	expect(json.sizes.sequence).toEqual(result.sizes.sequence)
 	expect(json.sizes).not.toHaveProperty('summary')
-	expectTypeOf(json.sizes.sequence).toEqualTypeOf<number[]>()
+	expectTypeOf(json.sizes.sequence).toEqualTypeOf<number[] | undefined>()
 })
 
 test('specificity is a plain count, summaries are added by the caller', () => {
@@ -160,26 +160,23 @@ test('specificity is a plain count, summaries are added by the caller', () => {
 	).toEqual(summarize_specificity(s))
 })
 
-test('by_context and locations follow the options', () => {
+test('by_context and locations', () => {
 	const { c } = analyze('a { color: red; background: red }', {
 		c: colors({ contexts: true, locations: true }),
 	})
 	const json = to_json(c)
 
-	expect(json.by_context.color!.unique.red).toEqual({
-		count: 1,
-		locations: [{ line: 1, column: 12, start_offset: 11, end_offset: 14 }],
+	expect(json.unique).toEqual({ red: 2 })
+	expect(json.locations!.red).toHaveLength(2)
+	expect(json.by_context!.color!.unique).toEqual({ red: 1 })
+	expect(json.by_context!.color!.locations).toEqual({
+		red: [{ line: 1, column: 12, start_offset: 11, end_offset: 14 }],
 	})
-	expect(json.unique.red!.count).toBe(2)
-	expect(json.formats.unique).toEqual({ named: { count: 2, locations: expect.any(Array) } })
+	expect(json.formats.unique).toEqual({ named: 2 })
+	expectTypeOf(json.by_context!.color!.unique).toEqualTypeOf<Record<string, number>>()
 
-	const plain = to_json(analyze('a { color: red }', { c: colors({ contexts: true }) }).c)
-	expect(plain.unique).toEqual({ red: 1 })
-	expectTypeOf(plain.unique).toEqualTypeOf<Record<string, number>>()
-	expectTypeOf(plain.by_context.color!.unique).toEqualTypeOf<Record<string, number>>()
-
-	// Without `contexts` there is no `by_context` to be typed
+	// Without `contexts` there is no `by_context`
 	const without = to_json(analyze('a { color: red }', { c: colors() }).c)
-	expectTypeOf(without).not.toHaveProperty('by_context')
 	expect(without).not.toHaveProperty('by_context')
+	expect(without).not.toHaveProperty('locations')
 })

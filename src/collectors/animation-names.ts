@@ -3,9 +3,7 @@ import { define_counting_collector } from './shared.ts'
 import { get_used_animation_names } from './value-helpers.ts'
 
 /** Names used in `animation` and `animation-name` */
-export function animation_names<O extends CountOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
+export function animation_names(options: CountOptions = {}): CollectorDef<CountResult> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },

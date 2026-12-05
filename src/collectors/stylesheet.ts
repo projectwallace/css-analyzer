@@ -20,7 +20,7 @@ import {
 	get_value_weight,
 } from './complexity.ts'
 
-export type StylesheetResult<O = StylesheetOptions> = {
+export type StylesheetResult = {
 	size: number
 	lines: number
 	/** Ignores blank lines and comments, unlike `lines` */
@@ -28,7 +28,7 @@ export type StylesheetResult<O = StylesheetOptions> = {
 	complexity: number
 	comments: { total: number; size: number }
 	/** `data:` URIs by mime type */
-	embedded: CountResult<string, Pick<O, 'locations' & keyof O>> & {
+	embedded: CountResult & {
 		size: number
 	}
 }
@@ -41,10 +41,8 @@ export type StylesheetOptions = {
 // so this collector parses all three. Selectors in at-rule preludes (`@scope (.a)`,
 // `@supports selector(...)`) are not counted, as in `selectors()`.
 /** Size, lines, complexity, comments and embedded content */
-export function stylesheet<O extends StylesheetOptions = {}>(
-	options?: O,
-): CollectorDef<StylesheetResult<O>> {
-	return define_collector<StylesheetResult<O>>(function init() {
+export function stylesheet(options: StylesheetOptions = {}): CollectorDef<StylesheetResult> {
+	return define_collector<StylesheetResult>(function init() {
 		let size = 0
 		let lines = 0
 		let comments = 0
@@ -52,7 +50,7 @@ export function stylesheet<O extends StylesheetOptions = {}>(
 		let embedded_size = 0
 		let statements = 0
 		let complexity = 0
-		const embedded = create_counter({ locations: options?.locations })
+		const embedded = create_counter({ locations: options.locations })
 
 		return {
 			parse: { values: true, atrule_preludes: true },
@@ -119,15 +117,14 @@ export function stylesheet<O extends StylesheetOptions = {}>(
 					embedded.add(get_embed_type(embed), node)
 				},
 			},
-			result: () =>
-				({
-					size,
-					lines,
-					source_lines_of_code: statements,
-					complexity,
-					comments: { total: comments, size: comments_size },
-					embedded: { ...embedded.result(), size: embedded_size },
-				}) as StylesheetResult<O>,
+			result: () => ({
+				size,
+				lines,
+				source_lines_of_code: statements,
+				complexity,
+				comments: { total: comments, size: comments_size },
+				embedded: { ...embedded.result(), size: embedded_size },
+			}),
 		}
 	})
 }

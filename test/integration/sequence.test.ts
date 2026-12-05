@@ -28,11 +28,8 @@ test('sequence keeps the numbers in the order they were found (for charts)', () 
 
 test('sequence is off by default and only kept for the numeric series', () => {
 	const result = analyze(css, { rules: rules(), selectors: selectors({ sequence: true }) })
-	// @ts-expect-error: no `sequence` on the type without the option
 	expect(result.rules.sizes.sequence).toBeUndefined()
-	// @ts-expect-error: only the numeric series have one
 	expect(result.selectors.sequence).toBeUndefined()
-	// @ts-expect-error: only the numeric series have one
 	expect(result.selectors.ids.sequence).toBeUndefined()
 	expect(result.selectors.nesting.sequence).toBeDefined()
 })

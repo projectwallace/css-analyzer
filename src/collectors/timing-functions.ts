@@ -9,10 +9,8 @@ export type TimingFunctionsOptions = CountOptions & {
 }
 
 /** Timing functions of transitions and animations */
-export function timing_functions<O extends TimingFunctionsOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
-	const lowercase = options?.normalize !== 'none'
+export function timing_functions(options: TimingFunctionsOptions = {}): CollectorDef<CountResult> {
+	const lowercase = options.normalize !== 'none'
 
 	return define_counting_collector(options, function setup(counter) {
 		return {

@@ -9,10 +9,8 @@ export type DurationsOptions = CountOptions & {
 }
 
 /** Durations of `transition` and `animation`; delays are not counted */
-export function durations<O extends DurationsOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
-	const lowercase = options?.normalize !== 'none'
+export function durations(options: DurationsOptions = {}): CollectorDef<CountResult> {
+	const lowercase = options.normalize !== 'none'
 
 	return define_counting_collector(options, function setup(counter) {
 		return {

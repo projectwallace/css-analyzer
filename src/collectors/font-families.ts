@@ -8,9 +8,7 @@ export type FontFamiliesOptions = CountOptions & {
 }
 
 /** Font families as written */
-export function font_families<O extends FontFamiliesOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
+export function font_families(options: FontFamiliesOptions = {}): CollectorDef<CountResult> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },
@@ -23,7 +21,7 @@ export function font_families<O extends FontFamiliesOptions = {}>(
 						return
 					}
 					const text = match.text
-					if (options?.skip_var && str_index_of('var(', text) !== -1) {
+					if (options.skip_var && str_index_of('var(', text) !== -1) {
 						return
 					}
 					counter.add(text, value)

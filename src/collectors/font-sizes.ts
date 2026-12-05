@@ -10,10 +10,8 @@ export type FontSizesOptions = CountOptions & {
 	skip_var?: boolean
 }
 
-export function font_sizes<O extends FontSizesOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
-	const lowercase = options?.normalize !== 'none'
+export function font_sizes(options: FontSizesOptions = {}): CollectorDef<CountResult> {
+	const lowercase = options.normalize !== 'none'
 
 	return define_counting_collector(options, function setup(counter) {
 		return {
@@ -27,7 +25,7 @@ export function font_sizes<O extends FontSizesOptions = {}>(
 						return
 					}
 					const text = match.text
-					if (options?.skip_var && str_index_of('var(', text) !== -1) {
+					if (options.skip_var && str_index_of('var(', text) !== -1) {
 						return
 					}
 					counter.add(lowercase ? lowercase_unless_var(text) : text, value)

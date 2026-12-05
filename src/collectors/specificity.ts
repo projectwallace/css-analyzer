@@ -7,9 +7,7 @@ import { compare_specificity, get_specificity, type Specificity } from '../selec
 declare const specificity_brand: unique symbol
 
 /** `"a,b,c"` items; the brand is type-only */
-export type SpecificityResult<O = CountOptions> = CountResult<string, O> & {
-	readonly [specificity_brand]: true
-}
+export type SpecificityResult = CountResult & { readonly [specificity_brand]: true }
 
 export type SpecificitySummary = {
 	total: number
@@ -21,17 +19,15 @@ export type SpecificitySummary = {
 }
 
 /** Specificity of every selector, as `"a,b,c"` */
-export function specificity<O extends CountOptions = {}>(
-	options?: O,
-): CollectorDef<SpecificityResult<O>> {
-	return define_collector<SpecificityResult<O>>(function init() {
+export function specificity(options: CountOptions = {}): CollectorDef<SpecificityResult> {
+	return define_collector<SpecificityResult>(function init() {
 		const counter = create_counter(options)
 		return {
 			selector(node) {
 				counter.add(get_specificity(node).join(','), node)
 			},
 			// The brand is type-only: the runtime value is a plain count result
-			result: () => counter.result() as SpecificityResult<O>,
+			result: () => counter.result() as SpecificityResult,
 		}
 	})
 }

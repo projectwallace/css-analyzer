@@ -14,23 +14,19 @@ export type Normalize = 'lowercase' | 'none'
 
 // Most collectors just count strings: this wires a counter to a handler set
 // and returns the standard count result.
-export function define_counting_collector<
-	T extends CountItem = string,
-	O extends CountOptions = {},
->(
-	options: O | undefined,
-	setup: (counter: Counter<T>) => Omit<CollectorInstance<CountResult<T, O>>, 'result'>,
-): CollectorDef<CountResult<T, O>> {
-	return define_collector<CountResult<T, O>>(function init() {
+export function define_counting_collector<T extends CountItem = string>(
+	options: CountOptions,
+	setup: (counter: Counter<T>) => Omit<CollectorInstance<CountResult<T>>, 'result'>,
+): CollectorDef<CountResult<T>> {
+	return define_collector<CountResult<T>>(function init() {
 		const counter = create_counter<T>(options)
-		// The counter is wide, `O` says which of the optional fields the options turned on
-		return { ...setup(counter), result: () => counter.result() as CountResult<T, O> }
+		return { ...setup(counter), result: () => counter.result() }
 	})
 }
 
 /** Options for counters that only need counts (sequences are for numeric series) */
-export function without_sequence(options: CountOptions | undefined): CountOptions {
-	return { locations: options?.locations }
+export function without_sequence(options: CountOptions): CountOptions {
+	return { locations: options.locations }
 }
 
 /** The property to count under, following the `property` option of context collectors */

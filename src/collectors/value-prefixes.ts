@@ -3,9 +3,7 @@ import { get_prefixed_values } from '../values/vendor-prefix.ts'
 import { define_counting_collector } from './shared.ts'
 
 /** Vendor prefixed values, lowercased */
-export function value_prefixes<O extends CountOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<string, O>> {
+export function value_prefixes(options: CountOptions = {}): CollectorDef<CountResult> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },

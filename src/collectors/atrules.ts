@@ -18,14 +18,7 @@ import { DefinedUsed, type DefinedUsedResult } from '../utils/collections/define
 import { create_counter } from '../engine/counter.ts'
 import { to_location } from '../utils/location.ts'
 import { define_collector } from '../engine/define-collector.ts'
-import type {
-	CollectorDef,
-	Location,
-	CountOptions,
-	CountResult,
-	WithLocations,
-	WithoutSequence,
-} from '../engine/types.ts'
+import type { CollectorDef, CountOptions, CountResult, Location } from '../engine/types.ts'
 import {
 	get_container_query_name,
 	get_media_browserhacks,
@@ -84,41 +77,38 @@ function get_import_functions(prelude: CSSNode | null | undefined) {
 	return found
 }
 
-export type AtrulesResult<O = CountOptions> = CountResult<string, WithoutSequence<O>> & {
-	font_faces: { total: number; items: Record<string, string>[] } & WithLocations<O>
-	imports: CountResult<string, WithoutSequence<O>>
+export type AtrulesResult = CountResult & {
+	font_faces: {
+		total: number
+		items: Record<string, string>[]
+		locations?: Location[]
+	}
+	imports: CountResult
 	/** `features` are the media features (`min-width`) */
-	media: CountResult<string, WithoutSequence<O>> & {
-		browserhacks: CountResult<string, WithoutSequence<O>>
-		features: CountResult<string, WithoutSequence<O>>
-	}
-	charsets: CountResult<string, WithoutSequence<O>>
-	supports: CountResult<string, WithoutSequence<O>> & {
-		browserhacks: CountResult<string, WithoutSequence<O>>
-	}
+	media: CountResult & { browserhacks: CountResult; features: CountResult }
+	charsets: CountResult
+	supports: CountResult & { browserhacks: CountResult }
 	/** Defined by `@keyframes`, used by `animation` and `animation-name` */
-	keyframes: CountResult<string, WithoutSequence<O>> &
+	keyframes: CountResult &
 		DefinedUsedResult & {
-			prefixed: CountResult<string, WithoutSequence<O>>
+			prefixed: CountResult
 		}
 	/** `names` are defined by `container-name`, used by `@container` */
-	containers: CountResult<string, WithoutSequence<O>> & {
-		names: CountResult<string, WithoutSequence<O>> & DefinedUsedResult
-	}
-	layers: CountResult<string, WithoutSequence<O>> & DefinedUsedResult
-	properties: CountResult<string, WithoutSequence<O>> & DefinedUsedResult
-	functions: CountResult<string, WithoutSequence<O>>
-	scopes: CountResult<string, WithoutSequence<O>>
-	complexity: CountResult<number, WithoutSequence<O>>
-	nesting: CountResult<number, O>
+	containers: CountResult & { names: CountResult & DefinedUsedResult }
+	layers: CountResult & DefinedUsedResult
+	properties: CountResult & DefinedUsedResult
+	functions: CountResult
+	scopes: CountResult
+	complexity: CountResult<number>
+	nesting: CountResult<number>
 }
 
 const container_properties = new Set(['container-name', 'container'])
 const animation_properties = new Set(['animation', 'animation-name'])
 
 /** Every at-rule by name, with a breakdown per kind */
-export function atrules<O extends CountOptions = {}>(options?: O): CollectorDef<AtrulesResult<O>> {
-	return define_collector<AtrulesResult<O>>(function init() {
+export function atrules(options: CountOptions = {}): CollectorDef<AtrulesResult> {
+	return define_collector<AtrulesResult>(function init() {
 		const names = create_counter(without_sequence(options))
 		const imports = create_counter(without_sequence(options))
 		const medias = create_counter(without_sequence(options))
@@ -141,11 +131,8 @@ export function atrules<O extends CountOptions = {}>(options?: O): CollectorDef<
 		const container_tracking = new DefinedUsed()
 		const layer_tracking = new DefinedUsed()
 		const property_tracking = new DefinedUsed()
-		const font_faces: { total: number; items: Record<string, string>[]; locations?: Location[] } = {
-			total: 0,
-			items: [],
-		}
-		if (options?.locations) {
+		const font_faces: AtrulesResult['font_faces'] = { total: 0, items: [] }
+		if (options.locations) {
 			font_faces.locations = []
 		}
 
@@ -296,38 +283,37 @@ export function atrules<O extends CountOptions = {}>(options?: O): CollectorDef<
 					}
 				},
 			},
-			result: () =>
-				({
-					...names.result(),
-					font_faces: {
-						total: font_faces.total,
-						items: font_faces.items.slice(),
-						locations: font_faces.locations?.slice(),
-					},
-					imports: imports.result(),
-					media: {
-						...medias.result(),
-						browserhacks: media_browserhacks.result(),
-						features: media_features.result(),
-					},
-					charsets: charsets.result(),
-					supports: { ...supports.result(), browserhacks: supports_browserhacks.result() },
-					keyframes: {
-						...keyframes.result(),
-						...keyframes_tracking.analyze(),
-						prefixed: prefixed_keyframes.result(),
-					},
-					containers: {
-						...containers.result(),
-						names: { ...container_names.result(), ...container_tracking.analyze() },
-					},
-					layers: { ...layers.result(), ...layer_tracking.analyze() },
-					properties: { ...registered.result(), ...property_tracking.analyze() },
-					functions: functions.result(),
-					scopes: scopes.result(),
-					complexity: complexity.result(),
-					nesting: nesting.result(),
-				}) as unknown as AtrulesResult<O>,
+			result: () => ({
+				...names.result(),
+				font_faces: {
+					total: font_faces.total,
+					items: font_faces.items.slice(),
+					locations: font_faces.locations?.slice(),
+				},
+				imports: imports.result(),
+				media: {
+					...medias.result(),
+					browserhacks: media_browserhacks.result(),
+					features: media_features.result(),
+				},
+				charsets: charsets.result(),
+				supports: { ...supports.result(), browserhacks: supports_browserhacks.result() },
+				keyframes: {
+					...keyframes.result(),
+					...keyframes_tracking.analyze(),
+					prefixed: prefixed_keyframes.result(),
+				},
+				containers: {
+					...containers.result(),
+					names: { ...container_names.result(), ...container_tracking.analyze() },
+				},
+				layers: { ...layers.result(), ...layer_tracking.analyze() },
+				properties: { ...registered.result(), ...property_tracking.analyze() },
+				functions: functions.result(),
+				scopes: scopes.result(),
+				complexity: complexity.result(),
+				nesting: nesting.result(),
+			}),
 		}
 	})
 }

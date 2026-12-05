@@ -3,10 +3,8 @@ import { get_value_weight } from './complexity.ts'
 import { define_counting_collector } from './shared.ts'
 
 /** Complexity of every value */
-export function value_complexity<O extends CountOptions = {}>(
-	options?: O,
-): CollectorDef<CountResult<number, O>> {
-	return define_counting_collector<number, O>(options, function setup(counter) {
+export function value_complexity(options: CountOptions = {}): CollectorDef<CountResult<number>> {
+	return define_counting_collector<number>(options, function setup(counter) {
 		return {
 			parse: { values: true },
 			declaration: {

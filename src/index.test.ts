@@ -48,9 +48,9 @@ describe('Public API', () => {
 		expectTypeOf<
 			collectors.ResultOf<Collectors>['font_sizes']
 		>().toEqualTypeOf<collectors.CountResult>()
-		expectTypeOf<collectors.ResultOf<Collectors>['colors']>().toEqualTypeOf<
-			collectors.ColorsResult<{ contexts: true }>
-		>()
+		expectTypeOf<
+			collectors.ResultOf<Collectors>['colors']
+		>().toEqualTypeOf<collectors.ColorsResult>()
 		expectTypeOf<
 			presets.ResultOf<presets.DesignTokensCollectors>
 		>().toEqualTypeOf<presets.DesignTokens>()
