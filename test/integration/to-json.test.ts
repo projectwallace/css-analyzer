@@ -1,3 +1,4 @@
+import { flattie } from 'flattie'
 import { test, expect, expectTypeOf } from 'vitest'
 import { analyze, to_json } from '../../src/index.ts'
 import { analyze_all } from '../../src/presets/index.ts'
@@ -27,41 +28,35 @@ const css = `
 .empty {}
 `
 
-type Leaf = [path: string[], value: unknown]
-
-// Every value of a result with its path. Maps are read as objects, and a count entry is read the
-// way `to_json` writes it: `unique[item]` is the count, the locations are listed in `locations[item]`.
-function flatten(value: unknown, path: string[] = []): Leaf[] {
-	if (typeof value !== 'object' || value === null) {
-		return [[path, value]]
+// flattie only walks objects and arrays, so the Maps of a result become objects first
+function unmap(value: unknown): unknown {
+	if (value instanceof Map) {
+		return unmap(Object.fromEntries(value))
 	}
-	const entries: [unknown, unknown][] = value instanceof Map ? [...value] : Object.entries(value)
-	if (entries.length === 0) {
-		return [[path, Array.isArray(value) ? [] : {}]]
+	if (Array.isArray(value)) {
+		return value.map((item) => unmap(item))
 	}
-	const is_unique = value instanceof Map && path.at(-1) === 'unique'
-	const leaves: Leaf[] = []
-	for (const [key, child] of entries) {
-		const next = [...path, String(key)]
-		if (is_unique) {
-			const { count, locations } = child as { count: number; locations?: Location[] }
-			leaves.push([next, count])
-			if (locations) {
-				leaves.push(...flatten(locations, [...path.slice(0, -1), 'locations', String(key)]))
-			}
-		} else {
-			leaves.push(...flatten(child, next))
-		}
+	if (typeof value === 'object' && value !== null) {
+		return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, unmap(item)]))
 	}
-	return leaves
+	return value
 }
 
+// A count entry is `{ count, locations }` in a result, `to_json` writes `unique[item]` as the count
+// and lists the locations apart in `locations[item]`
+function as_json_key(key: string): string {
+	return key
+		.replace(/^(.*)\.unique\.(.+)\.locations\.(\d+\.\w+)$/, '$1.locations.$2.$3')
+		.replace(/^(.*\.unique\..+)\.count$/, '$1')
+}
+
+// Empty objects, arrays and `undefined` have nothing to flatten, so they are not compared
 /** The paths in the result that the json does not have, or has with another value */
 function find_missing(result: unknown, json: unknown): string[] {
-	const found = new Map(flatten(json).map(([path, value]) => [path.join('\0'), value]))
-	return flatten(result)
-		.filter(([path, value]) => JSON.stringify(found.get(path.join('\0'))) !== JSON.stringify(value))
-		.map(([path]) => path.join('.'))
+	const flat_json = flattie<Record<string, unknown>>(json)
+	return Object.entries(flattie<Record<string, unknown>>(unmap(result)))
+		.filter(([key, value]) => flat_json[as_json_key(key)] !== value)
+		.map(([key]) => key)
 }
 
 test.each([[undefined], [{ locations: true }]])(
