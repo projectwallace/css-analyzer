@@ -20,6 +20,7 @@ describe('Public API', () => {
 				'summarize',
 				'summarize_frequencies',
 				'summarize_numbers',
+				'to_json',
 				'to_location',
 			].sort(),
 		)
@@ -47,9 +48,9 @@ describe('Public API', () => {
 		expectTypeOf<
 			collectors.ResultOf<Collectors>['font_sizes']
 		>().toEqualTypeOf<collectors.CountResult>()
-		expectTypeOf<
-			collectors.ResultOf<Collectors>['colors']
-		>().toEqualTypeOf<collectors.ColorsResult>()
+		expectTypeOf<collectors.ResultOf<Collectors>['colors']>().toEqualTypeOf<
+			collectors.ColorsResult<{ contexts: true }>
+		>()
 		expectTypeOf<
 			presets.ResultOf<presets.DesignTokensCollectors>
 		>().toEqualTypeOf<presets.DesignTokens>()

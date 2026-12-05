@@ -5,6 +5,7 @@ export { create_counter, create_context_counter, summarize } from './engine/coun
 export type { Counter, ContextCounter } from './engine/counter.ts'
 export { to_location } from './utils/location.ts'
 export type { NamedMatch, TextMatch, HackMatch, LocationOptions } from './utils/location.ts'
+export { to_json, type Json } from './engine/json.ts'
 export { summarize_frequencies, summarize_numbers, type NumberSummary } from './engine/summary.ts'
 export type {
 	CSSNode,

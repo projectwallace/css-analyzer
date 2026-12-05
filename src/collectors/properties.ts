@@ -8,22 +8,24 @@ import { get_anchor_names } from '../values/anchors.ts'
 import { get_property_weight } from './complexity.ts'
 import { get_first_identifier } from './value-helpers.ts'
 
-export type PropertiesResult = CountResult & {
-	prefixed: CountResult
-	custom: CountResult &
+export type PropertiesResult<O = CountOptions> = CountResult<string, O> & {
+	prefixed: CountResult<string, O>
+	custom: CountResult<string, O> &
 		DefinedUsedResult & {
-			importants: CountResult
+			importants: CountResult<string, O>
 		}
-	shorthands: CountResult
+	shorthands: CountResult<string, O>
 	/** The hack character (`*`, `_`, ...) */
-	browserhacks: CountResult
-	complexity: CountResult<number>
+	browserhacks: CountResult<string, O>
+	complexity: CountResult<number, O>
 	anchor_names: DefinedUsedResult
 }
 
 /** Properties, prefixes, custom properties, shorthands, hacks and anchor names */
-export function properties(options: CountOptions = {}): CollectorDef<PropertiesResult> {
-	return define_collector<PropertiesResult>(function init() {
+export function properties<O extends CountOptions = {}>(
+	options?: O,
+): CollectorDef<PropertiesResult<O>> {
+	return define_collector<PropertiesResult<O>>(function init() {
 		const names = create_counter(options)
 		const prefixed = create_counter(options)
 		const custom = create_counter(options)
@@ -102,19 +104,20 @@ export function properties(options: CountOptions = {}): CollectorDef<PropertiesR
 					}
 				},
 			},
-			result: () => ({
-				...names.result(),
-				prefixed: prefixed.result(),
-				custom: {
-					...custom.result(),
-					...custom_tracking.analyze(),
-					importants: custom_importants.result(),
-				},
-				shorthands: shorthands.result(),
-				browserhacks: browserhacks.result(),
-				complexity: complexity.result(),
-				anchor_names: anchor_tracking.analyze(),
-			}),
+			result: () =>
+				({
+					...names.result(),
+					prefixed: prefixed.result(),
+					custom: {
+						...custom.result(),
+						...custom_tracking.analyze(),
+						importants: custom_importants.result(),
+					},
+					shorthands: shorthands.result(),
+					browserhacks: browserhacks.result(),
+					complexity: complexity.result(),
+					anchor_names: anchor_tracking.analyze(),
+				}) as PropertiesResult<O>,
 		}
 	})
 }

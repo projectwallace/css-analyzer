@@ -21,42 +21,60 @@ export type ParseOptions = {
 	atrule_preludes: boolean
 }
 
-export type CountEntry = {
-	count: number
-	/** Only with `locations: true` */
-	locations?: Location[]
-}
+// `true` is on, `false`, `undefined` and a missing key are off, and a plain `boolean` is maybe
+type Flag<O, K extends string> = K extends keyof O
+	? [O[K]] extends [true]
+		? 'on'
+		: [O[K]] extends [false | undefined]
+			? 'off'
+			: 'maybe'
+	: 'off'
 
-export type CountMap<T extends CountItem = string> = Map<T, CountEntry>
+type Field<K extends string, V, F> = F extends 'on'
+	? { [P in K]: V }
+	: F extends 'maybe'
+		? { [P in K]?: V }
+		: {}
+
+type Flat<T> = { [K in keyof T]: T[K] }
+
+/** `locations` exists when the `locations` option is `true` */
+export type CountEntry<O = CountOptions> = Flat<
+	{ count: number } & Field<'locations', Location[], Flag<O, 'locations'>>
+>
+
+export type CountMap<T extends CountItem = string, O = CountOptions> = Map<T, CountEntry<O>>
 
 /** Text or numbers, never both */
 export type CountItem = string | number
 
-export type CountResult<T extends CountItem = string> = {
-	total: number
-	total_unique: number
-	unique: CountMap<T>
-	/** Only with `sequence: true` */
-	sequence?: T[]
-}
+/** `sequence` exists when the `sequence` option is `true`, and `locations` on every entry when `locations` is */
+export type CountResult<T extends CountItem = string, O = CountOptions> = Flat<
+	{
+		total: number
+		total_unique: number
+		unique: CountMap<T, O>
+	} & Field<'sequence', T[], Flag<O, 'sequence'>>
+>
 
-export type ContextCountResult<T extends CountItem = string> = CountResult<T> & {
-	by_context: Map<string, CountResult<T>>
-}
+/** For counters that ignore `sequence` */
+export type WithoutSequence<O> = Omit<O, 'sequence'>
 
-type ByContext = Pick<ContextCountResult, 'by_context'>
+/** `locations` exists when the `locations` option is `true` */
+export type WithLocations<O> = Field<'locations', Location[], Flag<O, 'locations'>>
+
+type ByContext<O> = { by_context: Map<string, CountResult<string, WithoutSequence<O>>> }
+
+export type ContextCountResult<O = CountOptions> = CountResult<string, WithoutSequence<O>> &
+	ByContext<O>
 
 /** `by_context` exists when `contexts` is `true` */
-export type WithContexts<
-	R extends CountResult<CountItem>,
-	O extends ContextCountOptions,
-> = 'contexts' extends keyof O
-	? [O['contexts' & keyof O]] extends [true]
-		? R & ByContext
-		: [O['contexts' & keyof O]] extends [false | undefined]
+export type WithContexts<R, O extends ContextCountOptions> =
+	Flag<O, 'contexts'> extends 'on'
+		? R & ByContext<O>
+		: Flag<O, 'contexts'> extends 'off'
 			? R
-			: R & Partial<ByContext>
-	: R
+			: R & Partial<ByContext<O>>
 
 export type CountOptions = {
 	locations?: boolean

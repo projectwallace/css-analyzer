@@ -4,7 +4,6 @@ import { define_collector } from '../engine/define-collector.ts'
 import type {
 	CollectorDef,
 	ContextCountOptions,
-	ContextCountResult,
 	CountResult,
 	WithContexts,
 } from '../engine/types.ts'
@@ -16,20 +15,21 @@ export type ColorsOptions = ContextCountOptions & {
 	normalize?: Normalize
 }
 
-export type ColorsResult = ContextCountResult & {
-	/** `hex3`, `named`, `rgb`, ... */
-	formats: CountResult
-}
+export type ColorsResult<O extends ContextCountOptions = ColorsOptions> = WithContexts<
+	CountResult<string, Omit<O, 'sequence'>> & {
+		/** `hex3`, `named`, `rgb`, ... */
+		formats: CountResult<string, O>
+	},
+	O
+>
 
 // Words that are names are not colors: values of `font-family`, `transition`, `animation`,
 // `animation-name` and `z-index` are skipped (`animation-name: red` is not a color), and so are
 // the words in a `font` shorthand (`font: 12px Black`). Colors in custom properties (`--brand: red`)
 // and in properties the collector does not know (`unknown: blue`) are counted.
 /** Hex, named, system and keyword colors and color functions */
-export function colors<O extends ColorsOptions = {}>(
-	options?: O,
-): CollectorDef<WithContexts<CountResult & { formats: CountResult }, O>> {
-	return define_collector<WithContexts<CountResult & { formats: CountResult }, O>>(function init() {
+export function colors<O extends ColorsOptions = {}>(options?: O): CollectorDef<ColorsResult<O>> {
+	return define_collector<ColorsResult<O>>(function init() {
 		const counter = create_context_counter(options)
 		const formats = create_counter(options)
 		const lowercase = options?.normalize !== 'none'
@@ -54,11 +54,7 @@ export function colors<O extends ColorsOptions = {}>(
 					formats.add(format, node)
 				},
 			},
-			result: () =>
-				({ ...counter.result(), formats: formats.result() }) as WithContexts<
-					CountResult & { formats: CountResult },
-					O
-				>,
+			result: () => ({ ...counter.result(), formats: formats.result() }) as ColorsResult<O>,
 		}
 	})
 }

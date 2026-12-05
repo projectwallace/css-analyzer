@@ -1008,8 +1008,8 @@ test('by_context only exists with `contexts: true`', () => {
 	expect(with_contexts.by_context.get('color')?.total).toBe(1)
 
 	expectTypeOf(without).not.toHaveProperty('by_context')
-	expectTypeOf(with_contexts.by_context).toEqualTypeOf<Map<string, CountResult>>()
-	expectTypeOf(with_contexts.formats).toEqualTypeOf<CountResult>()
+	expectTypeOf(with_contexts.by_context).toEqualTypeOf<Map<string, CountResult<string, {}>>>()
+	expectTypeOf(with_contexts.formats).toEqualTypeOf<CountResult<string, { contexts: true }>>()
 })
 
 test('by_context is optional when `contexts` is only known to be a boolean', () => {
@@ -1017,11 +1017,13 @@ test('by_context is optional when `contexts` is only known to be a boolean', () 
 		return colors({ contexts })
 	}
 	type Result = ReturnType<typeof create> extends CollectorDef<infer T> ? T : never
-	expectTypeOf<Result['by_context']>().toEqualTypeOf<Map<string, CountResult> | undefined>()
+	expectTypeOf<Result['by_context']>().toEqualTypeOf<
+		Map<string, CountResult<string, {}>> | undefined
+	>()
 })
 
 test('the collector type can be written without helper types', () => {
 	expectTypeOf<ReturnType<typeof colors<{ contexts: true }>>>().toEqualTypeOf<
-		CollectorDef<ColorsResult>
+		CollectorDef<ColorsResult<{ contexts: true }>>
 	>()
 })

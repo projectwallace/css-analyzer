@@ -4,7 +4,9 @@ import { get_value_browserhacks } from '../values/browserhacks.ts'
 import { define_counting_collector } from './shared.ts'
 
 /** Value browserhacks and `!ie` */
-export function value_browserhacks(options: CountOptions = {}): CollectorDef<CountResult> {
+export function value_browserhacks<O extends CountOptions = {}>(
+	options?: O,
+): CollectorDef<CountResult<string, O>> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },

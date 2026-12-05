@@ -1,6 +1,21 @@
 import { analyze } from '../engine/analyzer.ts'
-import type { CollectorDef, ContextCountResult, CountOptions, ResultOf } from '../engine/types.ts'
-import type { ColorsResult } from '../collectors/colors.ts'
+import type {
+	CollectorDef,
+	ContextCountResult,
+	CountOptions,
+	CountResult,
+	ResultOf,
+} from '../engine/types.ts'
+import type {
+	AtrulesResult,
+	ColorsResult,
+	DeclarationsResult,
+	PropertiesResult,
+	RulesResult,
+	SelectorsResult,
+	SpecificityResult,
+	StylesheetResult,
+} from '../collectors/index.ts'
 import {
 	animation_names,
 	atrules,
@@ -30,40 +45,44 @@ import {
 	z_indexes,
 } from '../collectors/index.ts'
 
-export type AllCollectors = {
-	stylesheet: ReturnType<typeof stylesheet>
-	atrules: ReturnType<typeof atrules>
-	rules: ReturnType<typeof rules>
-	selectors: ReturnType<typeof selectors>
-	specificity: ReturnType<typeof specificity>
-	declarations: ReturnType<typeof declarations>
-	properties: ReturnType<typeof properties>
-	colors: CollectorDef<ColorsResult>
-	font_sizes: ReturnType<typeof font_sizes>
-	font_families: ReturnType<typeof font_families>
-	line_heights: ReturnType<typeof line_heights>
-	gradients: ReturnType<typeof gradients>
-	box_shadows: ReturnType<typeof box_shadows>
-	border_radiuses: CollectorDef<ContextCountResult>
-	durations: ReturnType<typeof durations>
-	timing_functions: ReturnType<typeof timing_functions>
-	text_shadows: ReturnType<typeof text_shadows>
-	z_indexes: ReturnType<typeof z_indexes>
-	displays: ReturnType<typeof displays>
-	animation_names: ReturnType<typeof animation_names>
-	value_prefixes: ReturnType<typeof value_prefixes>
-	value_browserhacks: ReturnType<typeof value_browserhacks>
-	units: CollectorDef<ContextCountResult>
-	value_complexity: ReturnType<typeof value_complexity>
-	keywords: ReturnType<typeof keywords>
-	resets: ReturnType<typeof resets>
-}
-
 export type AllOptions = Pick<CountOptions, 'locations'>
 
+// The only option the presets pass on
+type Locations<O> = Pick<O, 'locations' & keyof O>
+type WithContext<O> = { contexts: true } & Locations<O>
+
+export type AllCollectors<O extends AllOptions = AllOptions> = {
+	stylesheet: CollectorDef<StylesheetResult<Locations<O>>>
+	atrules: CollectorDef<AtrulesResult<Locations<O>>>
+	rules: CollectorDef<RulesResult<Locations<O>>>
+	selectors: CollectorDef<SelectorsResult<Locations<O>>>
+	specificity: CollectorDef<SpecificityResult<Locations<O>>>
+	declarations: CollectorDef<DeclarationsResult<Locations<O>>>
+	properties: CollectorDef<PropertiesResult<Locations<O>>>
+	colors: CollectorDef<ColorsResult<WithContext<O>>>
+	font_sizes: CollectorDef<CountResult<string, Locations<O>>>
+	font_families: CollectorDef<CountResult<string, Locations<O>>>
+	line_heights: CollectorDef<CountResult<string, Locations<O>>>
+	gradients: CollectorDef<CountResult<string, Locations<O>>>
+	box_shadows: CollectorDef<CountResult<string, Locations<O>>>
+	border_radiuses: CollectorDef<ContextCountResult<WithContext<O>>>
+	durations: CollectorDef<CountResult<string, Locations<O>>>
+	timing_functions: CollectorDef<CountResult<string, Locations<O>>>
+	text_shadows: CollectorDef<CountResult<string, Locations<O>>>
+	z_indexes: CollectorDef<CountResult<string, Locations<O>>>
+	displays: CollectorDef<CountResult<string, Locations<O>>>
+	animation_names: CollectorDef<CountResult<string, Locations<O>>>
+	value_prefixes: CollectorDef<CountResult<string, Locations<O>>>
+	value_browserhacks: CollectorDef<CountResult<string, Locations<O>>>
+	units: CollectorDef<ContextCountResult<WithContext<O>>>
+	value_complexity: CollectorDef<CountResult<number, Locations<O>>>
+	keywords: CollectorDef<CountResult<string, Locations<O>>>
+	resets: CollectorDef<CountResult<string, Locations<O>>>
+}
+
 /** Every collector, with per-property counts */
-export function all_collectors(options: AllOptions = {}): AllCollectors {
-	const { locations } = options
+export function all_collectors<O extends AllOptions = {}>(options?: O): AllCollectors<O> {
+	const locations = options?.locations
 	return {
 		stylesheet: stylesheet({ locations }),
 		atrules: atrules({ locations }),
@@ -91,11 +110,12 @@ export function all_collectors(options: AllOptions = {}): AllCollectors {
 		value_complexity: value_complexity({ locations }),
 		keywords: keywords({ locations }),
 		resets: resets({ locations }),
-	}
+		// The collectors take `locations` as a plain boolean, the types follow the option that was passed
+	} as unknown as AllCollectors<O>
 }
 
-export type AllResult = ResultOf<AllCollectors>
+export type AllResult<O extends AllOptions = AllOptions> = ResultOf<AllCollectors<O>>
 
-export function analyze_all(input: string, options?: AllOptions): AllResult {
+export function analyze_all<O extends AllOptions = {}>(input: string, options?: O): AllResult<O> {
 	return analyze(input, all_collectors(options))
 }

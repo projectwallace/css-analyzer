@@ -3,18 +3,18 @@ import { create_counter } from '../engine/counter.ts'
 import { define_collector } from '../engine/define-collector.ts'
 import type { CollectorDef, CountOptions, CountResult } from '../engine/types.ts'
 
-export type RulesResult = {
+export type RulesResult<O = CountOptions> = {
 	total: number
 	empty: number
-	sizes: CountResult<number>
-	nesting: CountResult<number>
-	selectors: CountResult<number>
-	declarations: CountResult<number>
+	sizes: CountResult<number, O>
+	nesting: CountResult<number, O>
+	selectors: CountResult<number, O>
+	declarations: CountResult<number, O>
 }
 
 /** Rules (keyframe steps are not rules) */
-export function rules(options: CountOptions = {}): CollectorDef<RulesResult> {
-	return define_collector<RulesResult>(function init() {
+export function rules<O extends CountOptions = {}>(options?: O): CollectorDef<RulesResult<O>> {
+	return define_collector<RulesResult<O>>(function init() {
 		const sizes = create_counter<number>(options)
 		const nesting = create_counter<number>(options)
 		const selectors = create_counter<number>(options)
@@ -56,14 +56,15 @@ export function rules(options: CountOptions = {}): CollectorDef<RulesResult> {
 				selectors.add(selector_count, node)
 				declarations.add(declaration_count, node)
 			},
-			result: () => ({
-				total,
-				empty,
-				sizes: sizes.result(),
-				nesting: nesting.result(),
-				selectors: selectors.result(),
-				declarations: declarations.result(),
-			}),
+			result: () =>
+				({
+					total,
+					empty,
+					sizes: sizes.result(),
+					nesting: nesting.result(),
+					selectors: selectors.result(),
+					declarations: declarations.result(),
+				}) as RulesResult<O>,
 		}
 	})
 }

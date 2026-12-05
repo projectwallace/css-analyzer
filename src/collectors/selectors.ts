@@ -11,7 +11,7 @@ import {
 import { create_counter } from '../engine/counter.ts'
 import { without_sequence } from './shared.ts'
 import { define_collector } from '../engine/define-collector.ts'
-import type { CollectorDef, CountOptions, CountResult } from '../engine/types.ts'
+import type { CollectorDef, CountOptions, CountResult, WithoutSequence } from '../engine/types.ts'
 import {
 	get_accessibility_selectors,
 	combinator_name,
@@ -20,23 +20,26 @@ import {
 import { get_complexity } from '../selectors/complexity.ts'
 import { get_specificity } from '../selectors/specificity.ts'
 
-export type SelectorsResult = CountResult & {
-	complexity: CountResult<number>
-	nesting: CountResult<number>
-	ids: CountResult
-	pseudo_classes: CountResult
-	pseudo_elements: CountResult
-	accessibility: CountResult
-	attributes: CountResult
-	custom_elements: CountResult
-	keyframes: CountResult
-	prefixed: CountResult
-	combinators: CountResult
+// Only the numeric series keep a sequence
+export type SelectorsResult<O = CountOptions> = CountResult<string, WithoutSequence<O>> & {
+	complexity: CountResult<number, O>
+	nesting: CountResult<number, O>
+	ids: CountResult<string, WithoutSequence<O>>
+	pseudo_classes: CountResult<string, WithoutSequence<O>>
+	pseudo_elements: CountResult<string, WithoutSequence<O>>
+	accessibility: CountResult<string, WithoutSequence<O>>
+	attributes: CountResult<string, WithoutSequence<O>>
+	custom_elements: CountResult<string, WithoutSequence<O>>
+	keyframes: CountResult<string, WithoutSequence<O>>
+	prefixed: CountResult<string, WithoutSequence<O>>
+	combinators: CountResult<string, WithoutSequence<O>>
 }
 
 /** Selectors by text, with complexity, nesting and a breakdown per kind */
-export function selectors(options: CountOptions = {}): CollectorDef<SelectorsResult> {
-	return define_collector<SelectorsResult>(function init() {
+export function selectors<O extends CountOptions = {}>(
+	options?: O,
+): CollectorDef<SelectorsResult<O>> {
+	return define_collector<SelectorsResult<O>>(function init() {
 		const texts = create_counter(without_sequence(options))
 		const complexity = create_counter<number>(options)
 		const nesting = create_counter<number>(options)
@@ -100,20 +103,21 @@ export function selectors(options: CountOptions = {}): CollectorDef<SelectorsRes
 					ids.add(text, node)
 				}
 			},
-			result: () => ({
-				...texts.result(),
-				complexity: complexity.result(),
-				nesting: nesting.result(),
-				ids: ids.result(),
-				pseudo_classes: pseudo_classes.result(),
-				pseudo_elements: pseudo_elements.result(),
-				accessibility: accessibility.result(),
-				attributes: attributes.result(),
-				custom_elements: custom_elements.result(),
-				keyframes: keyframes.result(),
-				prefixed: prefixed.result(),
-				combinators: combinators.result(),
-			}),
+			result: () =>
+				({
+					...texts.result(),
+					complexity: complexity.result(),
+					nesting: nesting.result(),
+					ids: ids.result(),
+					pseudo_classes: pseudo_classes.result(),
+					pseudo_elements: pseudo_elements.result(),
+					accessibility: accessibility.result(),
+					attributes: attributes.result(),
+					custom_elements: custom_elements.result(),
+					keyframes: keyframes.result(),
+					prefixed: prefixed.result(),
+					combinators: combinators.result(),
+				}) as SelectorsResult<O>,
 		}
 	})
 }

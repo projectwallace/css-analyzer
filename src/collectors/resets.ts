@@ -4,7 +4,9 @@ import { is_value_reset } from '../values/values.ts'
 import { define_counting_collector } from './shared.ts'
 
 /** Spacing properties reset to 0 (`margin: 0`), by property */
-export function resets(options: CountOptions = {}): CollectorDef<CountResult> {
+export function resets<O extends CountOptions = {}>(
+	options?: O,
+): CollectorDef<CountResult<string, O>> {
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },

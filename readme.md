@@ -58,6 +58,22 @@ const { s } = analyze(css, { s: specificity() })
 summarize_specificity(s) // { total, min, max, sum, mean, mode }
 ```
 
+### JSON
+
+Results hold `Map`s, which `JSON.stringify` drops. `to_json()` returns a copy that is safe to stringify, with the same shape and the same types as what you passed in (`locations`, `sequence` and `contexts` are typed from the options):
+
+```js
+import { analyze, to_json } from '@projectwallace/css-analyzer'
+import { colors, selectors } from '@projectwallace/css-analyzer/collectors'
+
+const json = to_json(analyze(css, { colors: colors({ contexts: true }), selectors: selectors() }))
+json.colors.unique // { red: 3, '#f00': 1 }
+json.colors.by_context.color // { total, total_unique, uniqueness_ratio, unique: { ... } }
+json.selectors.complexity // nested results are kept
+```
+
+Each count becomes `{ total, total_unique, uniqueness_ratio, unique: { [item]: count }, sequence?, by_context? }`. With `locations: true` an entry is `{ count, locations }` instead of a number. Summaries are not added: call `summarize_numbers()` or `summarize_specificity()` on the original result and add them yourself.
+
 ### Options
 
 All optional, passed per collector: `colors({ locations: true })`.
