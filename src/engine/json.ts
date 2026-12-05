@@ -31,7 +31,7 @@ type CountWithContexts = CountResult<string | number> & {
 }
 
 function is_count_result(value: object): value is CountWithContexts {
-	return (value as { unique?: unknown }).unique instanceof Map
+	return 'unique' in value && value.unique instanceof Map
 }
 
 function count_to_json(result: CountWithContexts): Record<string, unknown> {
@@ -75,17 +75,17 @@ function by_context_to_json(by_context: Map<string, CountResult<string | number>
 }
 
 /** A copy of a result that survives `JSON.stringify`: counts become objects, nothing else changes */
-export function to_json<T>(result: T): Json<T> {
+export function to_json<T>(result: T): Json<T>
+// The overload is the contract; TypeScript can't check a conditional type against what the body returns
+export function to_json(result: unknown): unknown {
 	if (Array.isArray(result)) {
-		return result.map((item) => to_json(item)) as Json<T>
+		return result.map((item) => to_json(item))
 	}
 	if (typeof result !== 'object' || result === null) {
-		return result as Json<T>
+		return result
 	}
 	if (is_count_result(result)) {
-		return count_to_json(result) as Json<T>
+		return count_to_json(result)
 	}
-	return Object.fromEntries(
-		Object.entries(result).map(([key, value]) => [key, to_json(value)]),
-	) as Json<T>
+	return Object.fromEntries(Object.entries(result).map(([key, value]) => [key, to_json(value)]))
 }
