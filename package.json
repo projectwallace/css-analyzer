@@ -94,7 +94,6 @@
 	"devDependencies": {
 		"@projectwallace/preset-oxlint": "^0.0.13",
 		"@vitest/coverage-v8": "^5.1.1",
-		"flattie": "^1.1.1",
 		"knip": "^6.45.1",
 		"oxfmt": "^0.80.0",
 		"oxlint": "^1.94.0",
