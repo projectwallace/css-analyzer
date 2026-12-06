@@ -10,7 +10,7 @@ import {
 	z_indexes,
 	type ResultOf,
 } from '../../src/collectors/index.ts'
-import { design_tokens_collectors } from '../../src/presets/index.ts'
+import { analyze_all, design_tokens_collectors } from '../../src/presets/index.ts'
 
 const css = `
 	a { color: red; font-size: 16px; z-index: 1 }
@@ -122,4 +122,28 @@ test('Write your own collector', () => {
 	)
 	expect(important.total).toBe(2)
 	expect(important.unique.get('color')).toEqual({ count: 2 })
+})
+
+// The replacer of the README
+function replacer(_: string, value: unknown) {
+	return value instanceof Map ? Object.fromEntries(value) : value
+}
+
+test('JSON', () => {
+	const result = analyze(css, { colors: colors({ contexts: true, locations: true }) })
+
+	const parsed = JSON.parse(JSON.stringify(result, replacer))
+	expect(parsed.colors.unique.red.count).toBe(3)
+	expect(parsed.colors.unique.red.locations).toHaveLength(3)
+	expect(parsed.colors.by_context.color.unique.red.count).toBe(3)
+})
+
+test('The JSON replacer keeps every collector of analyze_all', () => {
+	const result = analyze_all(css)
+
+	const parsed = JSON.parse(JSON.stringify(result, replacer))
+	expect(Object.keys(parsed)).toEqual(Object.keys(result))
+	expect(parsed.selectors.complexity.total).toBe(result.selectors.complexity.total)
+	expect(parsed.atrules.media.total).toBe(result.atrules.media.total)
+	expect(parsed.rules.sizes.unique).toEqual(Object.fromEntries(result.rules.sizes.unique))
 })

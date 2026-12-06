@@ -58,6 +58,19 @@ const { s } = analyze(css, { s: specificity() })
 summarize_specificity(s) // { total, min, max, sum, mean, mode }
 ```
 
+### JSON
+
+Results hold `Map`s, which `JSON.stringify` drops. A replacer turns them into objects, for every collector and every nested result:
+
+```js
+const json = JSON.stringify(result, (_, value) =>
+	value instanceof Map ? Object.fromEntries(value) : value,
+)
+JSON.parse(json).colors.unique // { red: { count: 3 }, '#f00': { count: 1 } }
+```
+
+The shape is the same as the result, with `unique` and `by_context` as objects. Summaries are not included: call `summarize()`, `summarize_numbers()` or `summarize_specificity()` on the result and add them yourself. To get real `Map`s back, use a library like [devalue](https://github.com/sveltejs/devalue).
+
 ### Options
 
 All optional, passed per collector: `colors({ locations: true })`.
