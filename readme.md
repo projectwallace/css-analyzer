@@ -60,19 +60,16 @@ summarize_specificity(s) // { total, min, max, sum, mean, mode }
 
 ### JSON
 
-Results hold `Map`s, which `JSON.stringify` drops. `to_json()` returns a copy that is safe to stringify, with the same shape:
+Results hold `Map`s, which `JSON.stringify` drops. A replacer turns them into objects, for every collector and every nested result:
 
 ```js
-import { analyze, to_json } from '@projectwallace/css-analyzer'
-import { colors, selectors } from '@projectwallace/css-analyzer/collectors'
-
-const json = to_json(analyze(css, { colors: colors({ contexts: true }), selectors: selectors() }))
-json.colors.unique // { red: 3, '#f00': 1 }
-json.colors.by_context?.color // { total, total_unique, uniqueness_ratio, unique: { ... } }
-json.selectors.complexity // nested results are kept
+const json = JSON.stringify(result, (_, value) =>
+	value instanceof Map ? Object.fromEntries(value) : value,
+)
+JSON.parse(json).colors.unique // { red: { count: 3 }, '#f00': { count: 1 } }
 ```
 
-Each count becomes `{ total, total_unique, uniqueness_ratio, unique: { [item]: count }, sequence?, locations?, by_context? }`. With `locations: true`, `locations` maps every item to its locations. Summaries are not added: call `summarize_numbers()` or `summarize_specificity()` on the original result and add them yourself.
+The shape is the same as the result, with `unique` and `by_context` as objects. Summaries are not included: call `summarize()`, `summarize_numbers()` or `summarize_specificity()` on the result and add them yourself. To get real `Map`s back, use a library like [devalue](https://github.com/sveltejs/devalue).
 
 ### Options
 
