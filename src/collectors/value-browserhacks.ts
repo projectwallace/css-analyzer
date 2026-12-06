@@ -1,5 +1,5 @@
-import { str_index_of } from '@projectwallace/css-parser'
 import type { CollectorDef, CountOptions, CountResult } from '../engine/types.ts'
+import { extract_importants } from '../extract/importants.ts'
 import { get_value_browserhacks } from '../values/browserhacks.ts'
 import { define_counting_collector } from './shared.ts'
 
@@ -13,8 +13,10 @@ export function value_browserhacks(options: CountOptions = {}): CollectorDef<Cou
 					if (!ctx.value) {
 						return
 					}
-					if (ctx.is_important && str_index_of('!important', node.text) === -1) {
-						counter.add('!ie', ctx.value)
+					for (const match of extract_importants(node)) {
+						if (match.text === '!ie') {
+							counter.add('!ie', ctx.value)
+						}
 					}
 					if (ctx.clean_value_text === undefined || ctx.is_custom) {
 						return
