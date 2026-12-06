@@ -127,7 +127,7 @@ More types are exported from [src/collectors/index.ts](./src/collectors/index.ts
 | `atrules`                                                  | every at-rule, with `@font-face`, `@import`, `@media`, `@supports`, `@keyframes`, `@container`, `@layer`, `@property`, `@function`, `@scope` |
 | `rules`, `selectors`, `specificity`                        | rule sizes and nesting, selector kinds and complexity, specificity                                                                           |
 | `declarations`, `properties`                               | declarations, `!important`, prefixes, custom properties, shorthands, hacks, anchor names                                                     |
-| `importants`                                               | unique `!important` and `!ie` flags                                                                                                          |
+| `importants`                                               | `!important` flags and others like `!ie`                                                                                                     |
 | `colors`, `gradients`                                      | colors (with formats and per-property counts), gradients                                                                                     |
 | `font_sizes`, `font_families`, `line_heights`              | font values (also from the `font` shorthand)                                                                                                 |
 | `box_shadows`, `text_shadows`, `border_radiuses`           | shadows and radii                                                                                                                            |
@@ -210,7 +210,7 @@ extract_colors('border', parse_value('1px solid RED'))
 // [{ value: 'RED', text: 'RED', format: 'named', line: 1, column: 11, start_offset: 10, end_offset: 13 }]
 ```
 
-- `extract_importants(declaration)` takes a parsed declaration and returns the `!important` or `!ie` flag.
+- `extract_importants(declaration)` takes a parsed declaration and returns the `!important` flag, or another one like `!ie`, as written.
 - Single-property extractors (`extract_z_indexes`, `extract_box_shadows`, ...) and `extract_gradients` take only the value.
 - Property sets are exported as `KeywordSet`s (`font_size_properties`, ...) to skip declarations early.
 - Values are returned as written; normalizing is up to you.

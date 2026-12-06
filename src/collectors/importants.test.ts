@@ -21,8 +21,19 @@ test('counts unique flags', () => {
   `)
 	expect(actual).toEqual({
 		total: 5,
-		total_unique: 2,
-		unique: { '!important': 2, '!ie': 3 },
+		total_unique: 3,
+		unique: { '!important': 2, '!ie': 2, '!test': 1 },
+	})
+})
+
+test('keeps the case with normalize: none', () => {
+	const { unique } = analyze('a { color: red !IMPORTANT; margin: 0 !important; top: 0 !IE }', {
+		result: importants({ normalize: 'none' }),
+	}).result
+	expect(plain({ total: 3, total_unique: unique.size, unique }).unique).toEqual({
+		'!IMPORTANT': 1,
+		'!important': 1,
+		'!IE': 1,
 	})
 })
 
