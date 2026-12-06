@@ -20,13 +20,25 @@ test('finds hacks', () => {
 	const actual = run(fixture)
 	const expected = {
 		total: 5,
-		total_unique: 2,
+		total_unique: 4,
 		unique: {
-			'!ie': 4,
+			'!ie': 2,
+			'!test': 1,
+			'!nospace': 1,
 			'\\9': 1,
 		},
 	}
 	expect(actual).toEqual(expected)
+})
+
+test('keeps the case of !ie with normalize: none', () => {
+	const { unique } = analyze('a { color: red !ie; margin: 0 !IE }', {
+		result: value_browserhacks({ normalize: 'none' }),
+	}).result
+	expect(plain({ total: 2, total_unique: unique.size, unique }).unique).toEqual({
+		'!ie': 1,
+		'!IE': 1,
+	})
 })
 
 test('reports no false positives', () => {

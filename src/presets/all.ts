@@ -13,6 +13,7 @@ import {
 	font_families,
 	font_sizes,
 	gradients,
+	importants,
 	keywords,
 	line_heights,
 	properties,
@@ -51,6 +52,7 @@ export type AllCollectors = {
 	z_indexes: ReturnType<typeof z_indexes>
 	displays: ReturnType<typeof displays>
 	animation_names: ReturnType<typeof animation_names>
+	importants: ReturnType<typeof importants>
 	value_prefixes: ReturnType<typeof value_prefixes>
 	value_browserhacks: ReturnType<typeof value_browserhacks>
 	units: CollectorDef<ContextCountResult>
@@ -85,6 +87,7 @@ export function all_collectors(options: AllOptions = {}): AllCollectors {
 		z_indexes: z_indexes({ locations }),
 		displays: displays({ locations }),
 		animation_names: animation_names({ locations }),
+		importants: importants({ locations }),
 		value_prefixes: value_prefixes({ locations }),
 		value_browserhacks: value_browserhacks({ locations }),
 		units: units({ contexts: true, locations }),

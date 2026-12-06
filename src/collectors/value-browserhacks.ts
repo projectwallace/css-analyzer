@@ -1,10 +1,19 @@
-import { str_index_of } from '@projectwallace/css-parser'
 import type { CollectorDef, CountOptions, CountResult } from '../engine/types.ts'
+import { extract_importants } from '../extract/importants.ts'
 import { get_value_browserhacks } from '../values/browserhacks.ts'
-import { define_counting_collector } from './shared.ts'
+import { define_counting_collector, type Normalize } from './shared.ts'
+
+export type ValueBrowserhacksOptions = CountOptions & {
+	/** Lowercases `!ie`; `none` keeps the case as written */
+	normalize?: Normalize
+}
 
 /** Value browserhacks and `!ie` */
-export function value_browserhacks(options: CountOptions = {}): CollectorDef<CountResult> {
+export function value_browserhacks(
+	options: ValueBrowserhacksOptions = {},
+): CollectorDef<CountResult> {
+	const lowercase = options.normalize !== 'none'
+
 	return define_counting_collector(options, function setup(counter) {
 		return {
 			parse: { values: true },
@@ -13,8 +22,10 @@ export function value_browserhacks(options: CountOptions = {}): CollectorDef<Cou
 					if (!ctx.value) {
 						return
 					}
-					if (ctx.is_important && str_index_of('!important', node.text) === -1) {
-						counter.add('!ie', ctx.value)
+					for (const match of extract_importants(node)) {
+						if (match.ie) {
+							counter.add(lowercase ? match.text.toLowerCase() : match.text, ctx.value)
+						}
 					}
 					if (ctx.clean_value_text === undefined || ctx.is_custom) {
 						return
