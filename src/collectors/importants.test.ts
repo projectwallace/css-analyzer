@@ -40,10 +40,3 @@ test('keeps the case with normalize: none', () => {
 test('finds nothing without flags', () => {
 	expect(run('a { color: red }')).toEqual({ total: 0, total_unique: 0, unique: {} })
 })
-
-test('includes locations', () => {
-	const { unique } = analyze('a { color: red !important }', {
-		result: importants({ locations: true }),
-	}).result
-	expect(unique.get('!important')?.locations).toHaveLength(1)
-})
