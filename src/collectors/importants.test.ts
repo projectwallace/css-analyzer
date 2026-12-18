@@ -26,6 +26,26 @@ test('counts unique flags', () => {
 	})
 })
 
+test('finds flags inside at-rules, including @keyframes', () => {
+	const actual = run(`
+    @media (min-width: 1px) {
+      a { color: red !important; }
+    }
+    @supports (display: grid) {
+      a { width: 1px !ie; }
+    }
+    @keyframes fade {
+      from { opacity: 0 !important; }
+      to { opacity: 1; }
+    }
+  `)
+	expect(actual).toEqual({
+		total: 3,
+		total_unique: 2,
+		unique: { '!important': 2, '!ie': 1 },
+	})
+})
+
 test('keeps the case with normalize: none', () => {
 	const { unique } = analyze('a { color: red !IMPORTANT; margin: 0 !important; top: 0 !IE }', {
 		result: importants({ normalize: 'none' }),
