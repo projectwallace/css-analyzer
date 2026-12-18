@@ -7,7 +7,7 @@ export function extract_importants(declaration: Declaration): TextMatch[] {
 		return []
 	}
 	// `important` is the flag as written: `!important`, `! IMPORTANT`, `!ie`, ...
-	const flag = declaration.important!
+	const flag = declaration.important
 	const index = declaration.text.lastIndexOf(flag)
 	if (index === -1) {
 		return []
