@@ -14,6 +14,7 @@ describe('Public API', () => {
 		expect(Object.keys(api).sort()).toEqual(
 			[
 				'analyze',
+				'create_analyzer',
 				'create_context_counter',
 				'create_counter',
 				'define_collector',

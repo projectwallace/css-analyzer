@@ -26,7 +26,7 @@ pnpm add @projectwallace/css-analyzer
 ### Pick the metrics you need
 
 ```js
-import { analyze } from '@projectwallace/css-analyzer'
+import { analyze, create_analyzer } from '@projectwallace/css-analyzer'
 import { colors, font_sizes, z_indexes } from '@projectwallace/css-analyzer/collectors'
 
 const result = analyze(css, {
@@ -34,6 +34,9 @@ const result = analyze(css, {
 	font_sizes: font_sizes(),
 	z: z_indexes(),
 })
+
+// Many stylesheets, one result
+create_analyzer({ colors: colors() }).add(css_a).add(css_b).result()
 
 result.colors.total // 12
 result.colors.total_unique // 5

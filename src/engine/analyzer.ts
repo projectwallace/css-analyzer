@@ -14,7 +14,7 @@ import {
 	walk_values,
 } from '@projectwallace/css-parser'
 import { create_context } from './context.ts'
-import type { CollectorInstance, CollectorMap, ResultOf, ParseOptions } from './types.ts'
+import type { Analyzer, CollectorInstance, CollectorMap, ResultOf, ParseOptions } from './types.ts'
 
 // Keyframe selectors (`from`, `50%`) are not selectors in the sense of the selector metrics
 const skip_atrules = new Set<Lowercase<string>>(['keyframes'])
@@ -30,8 +30,8 @@ type ValueSubscription = Omit<NonNullable<CollectorInstance<unknown>['value']>, 
 // Handlers receive a shared context object (see `create_context()`): a flyweight whose facts are
 // computed lazily and memoized per node, so the first collector that asks pays and the others read
 // the cached result. It is only valid during the handler call it is passed to.
-/** Run collectors over a stylesheet; the keys of `collectors` are the keys of the result */
-export function analyze<C extends CollectorMap>(input: string, collectors: C): ResultOf<C> {
+/** Create an analyzer that collects over many stylesheets: `.add(css)` as often as needed, then `.result()` */
+export function create_analyzer<C extends CollectorMap>(collectors: C): Analyzer<C> {
 	const keys = Object.keys(collectors)
 	const instances: CollectorInstance<unknown>[] = keys.map((key) => collectors[key]!.create())
 
@@ -161,57 +161,70 @@ export function analyze<C extends CollectorMap>(input: string, collectors: C): R
 		}
 	}
 
-	controller.begin(input)
-	const ast = parse(input, {
-		parse_selectors: parse_options.selectors,
-		parse_values: parse_options.values,
-		parse_atrule_preludes: parse_options.atrule_preludes,
-		on_comment:
-			comment_handlers.length === 0
-				? undefined
-				: function (comment) {
-						const loc = {
-							line: comment.line,
-							column: comment.column,
-							start_offset: comment.start,
-							end_offset: comment.start + comment.length,
-						}
-						for (const handler of comment_handlers) {
-							handler(loc)
+	const analyzer: Analyzer<C> = {
+		parse_options,
+		add(input) {
+			controller.begin(input)
+			const ast = parse(input, {
+				parse_selectors: parse_options.selectors,
+				parse_values: parse_options.values,
+				parse_atrule_preludes: parse_options.atrule_preludes,
+				on_comment:
+					comment_handlers.length === 0
+						? undefined
+						: function (comment) {
+								const loc = {
+									line: comment.line,
+									column: comment.column,
+									start_offset: comment.start,
+									end_offset: comment.start + comment.length,
+								}
+								for (const handler of comment_handlers) {
+									handler(loc)
+								}
+							},
+			})
+
+			if (stylesheet_handlers.length > 0) {
+				controller.set_node(ast, 0)
+				for (const handler of stylesheet_handlers) {
+					handler(ast, ctx)
+				}
+			}
+
+			traverse(ast, {
+				enter(node, depth) {
+					return enter(node, depth) === true ? SKIP : undefined
+				},
+				leave,
+			})
+
+			if (selector_handlers.length > 0) {
+				walk_selectors(
+					ast,
+					function (selector) {
+						for (const handler of selector_handlers) {
+							handler(selector)
 						}
 					},
-	})
-
-	if (stylesheet_handlers.length > 0) {
-		controller.set_node(ast, 0)
-		for (const handler of stylesheet_handlers) {
-			handler(ast, ctx)
-		}
-	}
-
-	traverse(ast, {
-		enter(node, depth) {
-			return enter(node, depth) === true ? SKIP : undefined
+					{ skip_atrules: skip_atrules, skip_atrule_preludes: true },
+				)
+			}
+			return analyzer
 		},
-		leave,
-	})
-
-	if (selector_handlers.length > 0) {
-		walk_selectors(
-			ast,
-			function (selector) {
-				for (const handler of selector_handlers) {
-					handler(selector)
-				}
-			},
-			{ skip_atrules: skip_atrules, skip_atrule_preludes: true },
-		)
+		result() {
+			const result: Record<string, unknown> = Object.create(null)
+			keys.forEach(function (key, index) {
+				result[key] = instances[index]!.result()
+			})
+			// TypeScript cannot relate keys that are only known at runtime to the mapped type
+			return result as ResultOf<C>
+		},
 	}
+	return analyzer
+}
 
-	const result: Record<string, unknown> = Object.create(null)
-	keys.forEach(function (key, index) {
-		result[key] = instances[index]!.result()
-	})
-	// TypeScript cannot relate keys that are only known at runtime to the mapped type
-	return result as ResultOf<C>
+/** Run collectors over a stylesheet; the keys of `collectors` are the keys of the result */
+export function analyze<C extends CollectorMap>(input: string, collectors: C): ResultOf<C> {
+	return create_analyzer(collectors).add(input).result()
 }

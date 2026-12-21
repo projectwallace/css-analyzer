@@ -133,3 +133,10 @@ export type CollectorMap = Record<string, AnyCollectorDef>
 export type ResultOf<C extends CollectorMap> = {
 	[K in keyof C]: C[K] extends CollectorDef<infer T> ? T : never
 }
+
+export type Analyzer<C extends CollectorMap> = {
+	/** Parse options the collectors need */
+	readonly parse_options: ParseOptions
+	add(input: string): Analyzer<C>
+	result(): ResultOf<C>
+}
