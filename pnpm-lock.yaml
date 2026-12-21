@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@projectwallace/css-parser':
-        specifier: ~0.20.1
-        version: 0.20.1
+        specifier: ~0.21.0
+        version: 0.21.0
     devDependencies:
       '@projectwallace/preset-oxlint':
         specifier: ^0.0.13
@@ -579,8 +579,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@projectwallace/css-parser@0.20.1':
-    resolution: {integrity: sha512-l4xpTYqRpn1rnzAbTwIT2bqgvlYWyrWYox217MFXoV8Fv+UcRDuX9ewQywKfCaZZ60E5xpJ49PO3stoD5hzOOw==}
+  '@projectwallace/css-parser@0.21.0':
+    resolution: {integrity: sha512-v1sJgii+TrDyQ9x+qa4XJBIekVbO3A5SzamONJ2GR40GoZvK32bp8Kz3XgATRXQMqxThayUxGoDF8egYYu0q1g==}
     engines: {pnpm: '>=11.0.0'}
 
   '@projectwallace/preset-oxlint@0.0.13':
@@ -1018,6 +1018,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -1786,7 +1787,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.95.0':
     optional: true
 
-  '@projectwallace/css-parser@0.20.1': {}
+  '@projectwallace/css-parser@0.21.0': {}
 
   '@projectwallace/preset-oxlint@0.0.13(oxlint@1.95.0)':
     dependencies:

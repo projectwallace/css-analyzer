@@ -89,7 +89,7 @@
 		"precommit": "pnpm run test --run && pnpm run check && pnpm run lint && pnpm run knip && pnpm build"
 	},
 	"dependencies": {
-		"@projectwallace/css-parser": "~0.20.1"
+		"@projectwallace/css-parser": "~0.21.0"
 	},
 	"devDependencies": {
 		"@projectwallace/preset-oxlint": "^0.0.13",
