@@ -14,11 +14,15 @@ export function functions(options: CountOptions = {}): CollectorDef<FunctionsRes
 		const counter = create_counter(without_sequence(options))
 		const tracking = new DefinedUsed()
 		return {
-			parse: { values: true },
+			parse: { values: true, atrule_preludes: true },
 			atrule(node) {
-				for (const { name } of extract_functions(node)) {
-					counter.add(name, node)
-					tracking.define(name)
+				for (const { name, kind } of extract_functions(node)) {
+					if (kind === 'definition') {
+						counter.add(name, node)
+						tracking.define(name)
+					} else {
+						tracking.use(name)
+					}
 				}
 			},
 			value: {

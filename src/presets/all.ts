@@ -5,6 +5,7 @@ import {
 	animation_names,
 	mixins,
 	functions,
+	parameters,
 	atrules,
 	border_radiuses,
 	box_shadows,
@@ -55,6 +56,7 @@ export type AllCollectors = {
 	animation_names: ReturnType<typeof animation_names>
 	mixins: ReturnType<typeof mixins>
 	functions: ReturnType<typeof functions>
+	parameters: ReturnType<typeof parameters>
 	value_prefixes: ReturnType<typeof value_prefixes>
 	value_browserhacks: ReturnType<typeof value_browserhacks>
 	units: CollectorDef<ContextCountResult>
@@ -91,6 +93,7 @@ export function all_collectors(options: AllOptions = {}): AllCollectors {
 		animation_names: animation_names({ locations }),
 		mixins: mixins({ locations }),
 		functions: functions({ locations }),
+		parameters: parameters({ locations }),
 		value_prefixes: value_prefixes({ locations }),
 		value_browserhacks: value_browserhacks({ locations }),
 		units: units({ contexts: true, locations }),

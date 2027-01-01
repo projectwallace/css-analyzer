@@ -9,6 +9,13 @@ test('finds the definition of a function', () => {
 	expect(css.slice(match!.start_offset, match!.end_offset)).toBe('--neg')
 })
 
+test.each([
+	['@apply --m(--a(--b()), 1px);', ['--a', '--b']],
+	['@mixin --m(--x: --a()) {}', ['--a']],
+])('finds the usages of functions in %s', (css, names) => {
+	expect(extract_functions(parse(css).first_child!).map((m) => m.name)).toEqual(names)
+})
+
 test('finds the usages of functions in a value', () => {
 	const matches = extract_functions(parse_value('calc(--a(1px) + 2px) --b() var(--c)'))
 	expect(matches.map((m) => [m.name, m.kind])).toEqual([

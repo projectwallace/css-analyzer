@@ -20,6 +20,11 @@ test('counts defined functions and tracks their use', () => {
 	expect(result.unknown).toEqual(['--other'])
 })
 
+test('tracks use in preludes', () => {
+	const result = run('@mixin --m(--x: --a()) {} a { @apply --m(--b()); }')
+	expect(result.used).toEqual(['--a', '--b'])
+})
+
 test('ignores built-in functions', () => {
 	expect(run('a { width: calc(1px + var(--x)) }').used).toEqual([])
 })

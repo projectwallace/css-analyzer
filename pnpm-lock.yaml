@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@projectwallace/css-parser':
-        specifier: https://pkg.pr.new/@projectwallace/css-parser@e7c7955
-        version: https://pkg.pr.new/@projectwallace/css-parser@e7c7955
+        specifier: https://pkg.pr.new/@projectwallace/css-parser@21e72bd
+        version: https://pkg.pr.new/@projectwallace/css-parser@21e72bd
     devDependencies:
       '@projectwallace/preset-oxlint':
         specifier: ^0.0.13
@@ -579,9 +579,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@projectwallace/css-parser@https://pkg.pr.new/@projectwallace/css-parser@e7c7955':
-    resolution: {integrity: sha512-/h+65d6pWohmnnORz+eZEmIIDqf3C+Yub6ZFmdFTAtAmdfUvUtFWbfhjv+mJo4y2c4n3J/KL1qSJKJJ5m05X0w==, tarball: https://pkg.pr.new/@projectwallace/css-parser@e7c7955}
-    version: 0.20.0
+  '@projectwallace/css-parser@https://pkg.pr.new/@projectwallace/css-parser@21e72bd':
+    resolution: {integrity: sha512-LvlKfQh59nV7cxC9EjyqszFzgNZRJuOk5diGOvAIe/NcJ471ea6qynx+CyttWeUAiJxX5l3IaxoL12WRbYVhhw==, tarball: https://pkg.pr.new/@projectwallace/css-parser@21e72bd}
+    version: 0.21.0
     engines: {pnpm: '>=11.0.0'}
 
   '@projectwallace/preset-oxlint@0.0.13':
@@ -1019,6 +1019,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -1787,7 +1788,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.94.0':
     optional: true
 
-  '@projectwallace/css-parser@https://pkg.pr.new/@projectwallace/css-parser@e7c7955': {}
+  '@projectwallace/css-parser@https://pkg.pr.new/@projectwallace/css-parser@21e72bd': {}
 
   '@projectwallace/preset-oxlint@0.0.13(oxlint@1.94.0)':
     dependencies:
