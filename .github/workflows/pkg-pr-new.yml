@@ -2,15 +2,16 @@ name: Publish Any Commit
 
 # Publishes preview packages via pkg.pr.new. Gated so untrusted/fork PRs can't
 # trigger a build+publish just by opening a PR - only:
-#   - push: pushing to a branch already requires repo write access
+#   - push: only main, where pushing already requires repo write access. Other
+#     branches would publish the same commit twice when they have a PR, and
+#     the second publish fails.
 #   - pull_request: only when opened/updated by an author with write access
 #     (e.g. a maintainer's own branch)
 #   - pull_request_review: for everyone else, once a maintainer approves the PR
-# tags/releases are excluded so version-tag pushes don't trigger a duplicate publish.
+# Tags don't match a branch filter, so version-tag pushes don't publish twice.
 on:
   push:
-    branches: ['**']
-    tags: ['!**']
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
   pull_request_review:
