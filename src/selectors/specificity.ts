@@ -24,7 +24,6 @@ import {
 	is_pseudo_class_selector,
 	is_pseudo_element_selector,
 } from '@projectwallace/css-parser'
-import { parse_selector } from '@projectwallace/css-parser/parse-selector'
 import { KeywordSet } from '../utils/collections/keyword-set.ts'
 
 export type Specificity = [number, number, number]
@@ -56,34 +55,11 @@ export function max_specificity(list: readonly Specificity[]): Specificity {
 // Pseudo-elements that may be written with a single colon
 const legacy_pseudo_elements = new KeywordSet(['after', 'before', 'first-letter', 'first-line'])
 
-// `:\69s(a)` is `:is(a)`: parse it again with the name decoded, so its argument is parsed as well
-// TODO(css-parser): decode escapes in pseudo names when parsing, then remove this
-function decode_pseudo(node: SelectorNode): SelectorNode {
-	if (!is_pseudo_class_selector(node) && !is_pseudo_element_selector(node)) {
-		return node
-	}
-	const name = node.name
-	if (!name.includes('\\')) {
-		return node
-	}
-	const decoded = name.replaceAll(
-		/\\(?:([\da-f]{1,6})[ \t\n\f\r]?|(.))/gi,
-		(_, hex, char) => char ?? String.fromCodePoint(Math.min(parseInt(hex, 16), 0xfffd)),
-	)
-	// Anything else can't be a name we know, and may not parse at all
-	if (!/^[-\w]+$/.test(decoded)) {
-		return node
-	}
-	const colons = is_pseudo_element_selector(node) ? '::' : ':'
-	const source = colons + decoded + node.text.slice(colons.length + name.length)
-	return parse_selector(source).first_child!
-}
-
 function has_pseudo_element(selector: Selector): boolean {
 	let current: CSSNode | null = selector.first_child
 
 	while (current) {
-		const node = decode_pseudo(current as SelectorNode)
+		const node = current as SelectorNode
 
 		if (is_pseudo_element_selector(node)) {
 			return true
@@ -143,9 +119,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 	let current = first
 
 	while (current && !(until_combinator && is_combinator(current))) {
-		const node = decode_pseudo(current)
-
-		switch (node.type) {
+		switch (current.type) {
 			case ID_SELECTOR:
 				a += 1
 				break
@@ -155,8 +129,9 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 				b += 1
 				break
 
+			// TODO(css-parser): escapes in pseudo names aren't decoded, so `:\is()` counts as an unknown pseudo-class
 			case PSEUDO_CLASS_SELECTOR:
-				switch (node.name.toLowerCase()) {
+				switch (current.name.toLowerCase()) {
 					// "The specificity of a :where() pseudo-class is replaced by zero."
 					case 'where': {
 						// Noop :)
@@ -165,7 +140,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 
 					case '-webkit-any':
 					case 'any': {
-						if (node.first_child) {
+						if (current.first_child) {
 							b += 1
 						}
 						break
@@ -177,13 +152,13 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 					case 'matches':
 					case 'not':
 					case 'has': {
-						if (node.has_children) {
+						if (current.has_children) {
 							// The first child should be a NODE_SELECTOR_LIST
-							const child_selector_list = node.first_child
+							const child_selector_list = current.first_child
 							if (child_selector_list && is_selector_list(child_selector_list)) {
 								// Calculate Specificity for all selectors in the list and get max
 								// `:is()` takes a forgiving list, which drops selectors with pseudo-elements
-								const max1 = list_specificity(child_selector_list, str_equals('is', node.name))
+								const max1 = list_specificity(child_selector_list, str_equals('is', current.name))
 
 								add(max1)
 							}
@@ -198,7 +173,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 						b += 1
 
 						// Get NODE_SELECTOR_NTH_OF which contains the "of" selector list
-						const nth_of = node.first_child
+						const nth_of = current.first_child
 						if (nth_of && is_nth_of_selector(nth_of) && nth_of.selector) {
 							// Use the convenience property to access the selector list directly
 							const max2 = list_specificity(nth_of.selector)
@@ -213,7 +188,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 					case 'host': {
 						b += 1
 
-						add(argument_specificity(node))
+						add(argument_specificity(current))
 						break
 					}
 					// Improper use of Pseudo-Class Selectors instead of a Pseudo-Element
@@ -234,12 +209,12 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 				break
 
 			case PSEUDO_ELEMENT_SELECTOR:
-				switch (node.name.toLowerCase()) {
+				switch (current.name.toLowerCase()) {
 					// "The specificity of ::slotted() is that of a pseudo-element, plus the specificity of its argument."
 					case 'slotted': {
 						c += 1
 
-						add(argument_specificity(node))
+						add(argument_specificity(current))
 						break
 					}
 
@@ -248,7 +223,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 					case 'cue-region': {
 						c += 1
 
-						const list = node.first_child
+						const list = current.first_child
 						if (list && is_selector_list(list)) {
 							add(list_specificity(list))
 						}
@@ -263,7 +238,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 					case 'view-transition-image-pair':
 					case 'view-transition-old':
 					case 'view-transition-new': {
-						const argument = node.first_child
+						const argument = current.first_child
 						if (argument && argument.text !== '*') {
 							c += 1
 						}
