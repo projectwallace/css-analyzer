@@ -2,15 +2,16 @@ name: Publish Any Commit
 
 # Publishes preview packages via pkg.pr.new. Gated so untrusted/fork PRs can't
 # trigger a build+publish just by opening a PR - only:
-#   - push: pushing to a branch already requires repo write access
+#   - push: only main, where pushing already requires repo write access. Other
+#     branches would publish the same commit twice when they have a PR, and
+#     the second publish fails.
 #   - pull_request: only when opened/updated by an author with write access
 #     (e.g. a maintainer's own branch)
 #   - pull_request_review: for everyone else, once a maintainer approves the PR
-# tags/releases are excluded so version-tag pushes don't trigger a duplicate publish.
+# Tags don't match a branch filter, so version-tag pushes don't publish twice.
 on:
   push:
-    branches: ['**']
-    tags: ['!**']
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
   pull_request_review:
@@ -68,7 +69,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
@@ -95,7 +96,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false

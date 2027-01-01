@@ -1,4 +1,4 @@
-import type { Value } from '@projectwallace/css-parser'
+import type { CSSNode, Value } from '@projectwallace/css-parser'
 import {
 	is_dimension,
 	is_function,
@@ -58,7 +58,7 @@ const pre_size_keywords = new KeywordSet([
 	'normal',
 ])
 
-const slash = 47 // '/'.charCodeAt(0)
+const slash_char = 47 // '/'.charCodeAt(0)
 
 export type FontShorthand = {
 	font_size?: Match
@@ -92,25 +92,39 @@ export function destructure_font_shorthand(input: Value): FontShorthand | null {
 		}
 	})
 
-	const children = value.children
 	let font_size: Match | undefined
 	let line_height: Match | undefined
-	// Index of the first child node that belongs to font-family (-1 = none found)
-	let font_family_start = -1
+	// First child node that belongs to font-family (null = none found)
+	let font_family_first = null as CSSNode | null
 
 	// -----------------------------------------------------------------
 	// Step 1: look for the "/" that separates font-size from line-height
 	// -----------------------------------------------------------------
-	let slash_index = -1
-	for (let i = 0; i < value.child_count; i++) {
-		const child = children[i]
-		if (child && is_operator(child) && child.text.charCodeAt(0) === slash) {
-			slash_index = i
-			break
+	// `as` because TS does not see assignments made in the callbacks
+	let slash_node = undefined as CSSNode | undefined
+	let before_slash = undefined as CSSNode | undefined
+	value.some((child) => {
+		if (is_operator(child) && child.text.charCodeAt(0) === slash_char) {
+			slash_node = child
+			return true
 		}
-	}
+		before_slash = child
+		return false
+	})
 
-	if (slash_index === -1) {
+	if (slash_node) {
+		// The node immediately before "/" is font-size.
+		// The node immediately after "/" is line-height.
+		// Everything after line-height is font-family.
+		if (before_slash) {
+			font_size = to_match(before_slash)
+		}
+		const after_slash = slash_node.next_sibling
+		if (after_slash) {
+			line_height = to_match(after_slash)
+			font_family_first = after_slash.next_sibling
+		}
+	} else {
 		// -----------------------------------------------------------------
 		// Step 2: no slash — scan left-to-right to locate font-size.
 		//
@@ -127,76 +141,53 @@ export function destructure_font_shorthand(input: Value): FontShorthand | null {
 		// Anything else signals we've reached font-family without a
 		// recognised font-size (invalid CSS, handled gracefully).
 		// -----------------------------------------------------------------
-		for (let i = 0; i < children.length; i++) {
-			const child = children[i]
-			if (!child) {
-				continue
-			}
-
-			if (is_dimension(child)) {
+		value.some((child) => {
+			if (is_dimension(child) || is_function(child)) {
 				font_size = to_match(child)
-				font_family_start = i + 1
-				break
-			}
-
-			if (is_function(child)) {
-				font_size = to_match(child)
-				font_family_start = i + 1
-				break
+				font_family_first = child.next_sibling
+				return true
 			}
 
 			if (is_identifier(child)) {
 				const name = child.name
 				if (size_keywords.has(name)) {
 					font_size = to_match(child)
-					font_family_start = i + 1
-					break
+					font_family_first = child.next_sibling
+					return true
 				}
 				if (pre_size_keywords.has(name) || keywords.has(name)) {
-					continue
+					return false
 				}
 				// Unrecognised identifier: treat as start of font-family.
-				font_family_start = i
-				break
+				font_family_first = child
+				return true
 			}
 
 			if (is_string(child)) {
 				// Quoted name: must be font-family, no font-size found.
-				font_family_start = i
-				break
+				font_family_first = child
+				return true
 			}
 
 			// NUMBER or anything else: skip (e.g. numeric font-weight).
-		}
-	} else {
-		// The node immediately before "/" is font-size.
-		// The node immediately after "/" is line-height.
-		// Everything after line-height is font-family.
-		if (slash_index > 0) {
-			font_size = to_match(children[slash_index - 1]!)
-		}
-		const after_slash = slash_index + 1
-		if (after_slash < children.length) {
-			line_height = to_match(children[after_slash]!)
-			font_family_start = after_slash + 1
-		}
+			return false
+		})
 	}
 
 	// -----------------------------------------------------------------
 	// Step 3: extract font-family as a raw substring of the value text.
 	// -----------------------------------------------------------------
 	let font_family: Match | null = null
-	if (font_family_start >= 0 && font_family_start < children.length) {
-		const first = children[font_family_start]
-		const last = children.at(-1)
-		if (first && last) {
-			font_family = {
-				value: value.text.substring(first.start - value.start, last.end - value.start),
-				line: first.line,
-				column: first.column,
-				start_offset: first.start,
-				end_offset: last.end,
-			}
+	if (font_family_first) {
+		const first = font_family_first
+		// reduce() without an initial value ends on the last child
+		const last = value.reduce((_, child) => child)
+		font_family = {
+			value: value.text.substring(first.start - value.start, last.end - value.start),
+			line: first.line,
+			column: first.column,
+			start_offset: first.start,
+			end_offset: last.end,
 		}
 	}
 

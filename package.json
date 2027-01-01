@@ -1,6 +1,6 @@
 {
 	"name": "@projectwallace/css-analyzer",
-	"version": "10.1.0",
+	"version": "10.2.1",
 	"description": "The best CSS analyzer out there. Check design tokens, complexity, specificity, performance and more.",
 	"keywords": [
 		"analytics",
@@ -95,9 +95,9 @@
 		"@projectwallace/preset-oxlint": "^0.0.13",
 		"@vitest/coverage-v8": "^5.1.1",
 		"knip": "^6.45.1",
-		"oxfmt": "^0.78.0",
+		"oxfmt": "^0.84.0",
 		"oxlint": "^1.94.0",
-		"pkg-pr-new": "^0.0.93",
+		"pkg-pr-new": "^0.0.96",
 		"publint": "^0.3.25",
 		"tsdown": "^0.23.7",
 		"typescript": "^7.0.2",

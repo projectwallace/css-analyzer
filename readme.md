@@ -58,6 +58,19 @@ const { s } = analyze(css, { s: specificity() })
 summarize_specificity(s) // { total, min, max, sum, mean, mode }
 ```
 
+### JSON
+
+Results hold `Map`s, which `JSON.stringify` drops. A replacer turns them into objects, for every collector and every nested result:
+
+```js
+const json = JSON.stringify(result, (_, value) =>
+	value instanceof Map ? Object.fromEntries(value) : value,
+)
+JSON.parse(json).colors.unique // { red: { count: 3 }, '#f00': { count: 1 } }
+```
+
+The shape is the same as the result, with `unique` and `by_context` as objects. Summaries are not included: call `summarize()`, `summarize_numbers()` or `summarize_specificity()` on the result and add them yourself. To get real `Map`s back, use a library like [devalue](https://github.com/sveltejs/devalue).
+
 ### Options
 
 All optional, passed per collector: `colors({ locations: true })`.
@@ -114,6 +127,7 @@ More types are exported from [src/collectors/index.ts](./src/collectors/index.ts
 | `atrules`                                                  | every at-rule, with `@font-face`, `@import`, `@media`, `@supports`, `@keyframes`, `@container`, `@layer`, `@property`, `@function`, `@scope` |
 | `rules`, `selectors`, `specificity`                        | rule sizes and nesting, selector kinds and complexity, specificity                                                                           |
 | `declarations`, `properties`                               | declarations, `!important`, prefixes, custom properties, shorthands, hacks, anchor names                                                     |
+| `importants`                                               | `!important` flags and others like `!ie`                                                                                                     |
 | `colors`, `gradients`                                      | colors (with formats and per-property counts), gradients                                                                                     |
 | `font_sizes`, `font_families`, `line_heights`              | font values (also from the `font` shorthand)                                                                                                 |
 | `box_shadows`, `text_shadows`, `border_radiuses`           | shadows and radii                                                                                                                            |
@@ -196,6 +210,7 @@ extract_colors('border', parse_value('1px solid RED'))
 // [{ value: 'RED', text: 'RED', format: 'named', line: 1, column: 11, start_offset: 10, end_offset: 13 }]
 ```
 
+- `extract_importants(declaration)` takes a parsed declaration and returns the `!important` flag, or another one like `!ie`, as written.
 - Single-property extractors (`extract_z_indexes`, `extract_box_shadows`, ...) and `extract_gradients` take only the value.
 - `extract_mixins` takes an at-rule (`@mixin`, `@apply`); `extract_functions` an at-rule (`@function`) or a value (`--name()`); `extract_parameters` an at-rule (`@mixin`, `@function`).
 - Property sets are exported as `KeywordSet`s (`font_size_properties`, ...) to skip declarations early.

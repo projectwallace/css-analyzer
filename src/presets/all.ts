@@ -16,6 +16,7 @@ import {
 	font_families,
 	font_sizes,
 	gradients,
+	importants,
 	keywords,
 	line_heights,
 	properties,
@@ -57,6 +58,7 @@ export type AllCollectors = {
 	mixins: ReturnType<typeof mixins>
 	functions: ReturnType<typeof functions>
 	parameters: ReturnType<typeof parameters>
+	importants: ReturnType<typeof importants>
 	value_prefixes: ReturnType<typeof value_prefixes>
 	value_browserhacks: ReturnType<typeof value_browserhacks>
 	units: CollectorDef<ContextCountResult>
@@ -94,6 +96,7 @@ export function all_collectors(options: AllOptions = {}): AllCollectors {
 		mixins: mixins({ locations }),
 		functions: functions({ locations }),
 		parameters: parameters({ locations }),
+		importants: importants({ locations }),
 		value_prefixes: value_prefixes({ locations }),
 		value_browserhacks: value_browserhacks({ locations }),
 		units: units({ contexts: true, locations }),
