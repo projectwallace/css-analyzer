@@ -1,7 +1,9 @@
+// oxlint-disable no-warning-comments -- the TODOs track css-parser shortcomings
 // NOTICE
 // BELOW IS A COPY OF BRAMUS/SPECIFICTY (MIT) AND CSSO's SPECIFICITY (MIT), TAILORED FOR PORJECT WALLACE'S CSS PARSER
 // https://github.com/css/csso/blob/221c9a7145721362ae98ef0313cef4f60dbfa65a/lib/restructure/prepare/specificity.js#L30
-// https://github.com/bramus/specificity/blob/80938c4cf77518a4d4abe559eb5a5ff919626c39/src/core/calculate.js
+// https://github.com/bramus/specificity/blob/e04fc05/src/core/calculate.js
+// https://github.com/bramus/specificity/pull/45
 
 import {
 	ID_SELECTOR,
@@ -18,7 +20,11 @@ import {
 	is_nth_of_selector,
 	is_selector,
 	is_combinator,
+	str_equals,
+	is_pseudo_class_selector,
+	is_pseudo_element_selector,
 } from '@projectwallace/css-parser'
+import { KeywordSet } from '../utils/collections/keyword-set.ts'
 
 export type Specificity = [number, number, number]
 
@@ -44,6 +50,48 @@ export function max_specificity(list: readonly Specificity[]): Specificity {
 		}
 	}
 	return highest
+}
+
+// Pseudo-elements that may be written with a single colon
+const legacy_pseudo_elements = new KeywordSet(['after', 'before', 'first-letter', 'first-line'])
+
+function has_pseudo_element(selector: Selector): boolean {
+	let current: CSSNode | null = selector.first_child
+
+	while (current) {
+		const node = current as SelectorNode
+
+		if (is_pseudo_element_selector(node)) {
+			return true
+		}
+
+		if (is_pseudo_class_selector(node)) {
+			const name = node.name.toLowerCase()
+			if (legacy_pseudo_elements.has(name)) {
+				return true
+			}
+			// Only look into the arguments that don't drop pseudo-elements themselves
+			let list: CSSNode | null = node.first_child
+			if (list && is_nth_of_selector(list)) {
+				list = list.selector
+			} else if (name !== 'not' && name !== 'has') {
+				list = null
+			}
+			if (list && is_selector_list(list)) {
+				let found = false
+				list.for_each(function (item) {
+					found ||= has_pseudo_element(item)
+				})
+				if (found) {
+					return true
+				}
+			}
+		}
+
+		current = current.next_sibling
+	}
+
+	return false
 }
 
 function argument_specificity(node: CSSNode): Specificity {
@@ -81,6 +129,7 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 				b += 1
 				break
 
+			// TODO(css-parser): escapes in pseudo names aren't decoded, so `:\is()` counts as an unknown pseudo-class
 			case PSEUDO_CLASS_SELECTOR:
 				switch (current.name.toLowerCase()) {
 					// "The specificity of a :where() pseudo-class is replaced by zero."
@@ -108,7 +157,8 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 							const child_selector_list = current.first_child
 							if (child_selector_list && is_selector_list(child_selector_list)) {
 								// Calculate Specificity for all selectors in the list and get max
-								const max1 = list_specificity(child_selector_list)
+								// `:is()` takes a forgiving list, which drops selectors with pseudo-elements
+								const max1 = list_specificity(child_selector_list, str_equals('is', current.name))
 
 								add(max1)
 							}
@@ -168,29 +218,28 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 						break
 					}
 
-					case 'view-transition-group':
-					case 'view-transition-image-pair':
-					case 'view-transition-old':
-					case 'view-transition-new': {
-						// The specificity of a view-transition selector with a * argument is zero.
-						if (current.first_child?.text === '*') {
-							break
-						}
-						// The specificity of a view-transition selector with an argument is the same
-						// as for other pseudo - elements, and is equivalent to a type selector.
+					// "The specificity of ::cue() and ::cue-region() is that of a pseudo-element, plus the specificity of its argument."
+					case 'cue':
+					case 'cue-region': {
 						c += 1
+
+						const list = current.first_child
+						if (list && is_selector_list(list)) {
+							add(list_specificity(list))
+						}
 						break
 					}
 
-					case 'highlight': {
+					// Without an argument, or with `*`, these are zero. Otherwise they count as a type selector.
+					// TODO(css-parser): a comment in the argument adds a bogus `)` identifier, so `::highlight(/**/)` counts
+					case 'highlight':
+					case 'view-transition-group':
+					case 'view-transition-group-children':
+					case 'view-transition-image-pair':
+					case 'view-transition-old':
+					case 'view-transition-new': {
 						const argument = current.first_child
-						if (argument) {
-							// The specificity of a ::highlight() selector with a * argument is zero.
-							if (argument.text === '*') {
-								break
-							}
-							// The specificity of a ::highlight() selector with a <custom-ident> argument
-							// is equivalent to a type selector.
+						if (argument && argument.text !== '*') {
 							c += 1
 						}
 						break
@@ -203,20 +252,10 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 				}
 				break
 
-			case TYPE_SELECTOR: {
-				// Omit namespace
-				let type_selector = current.name ?? ''
-				const namespace = type_selector.indexOf('|')
-				if (namespace !== -1) {
-					type_selector = type_selector.substring(0, namespace) ?? ''
-				}
-
-				// "Ignore the universal selector"
-				if (type_selector !== '*') {
-					c += 1
-				}
+			// The universal selector is a node type of its own and counts for nothing
+			case TYPE_SELECTOR:
+				c += 1
 				break
-			}
 
 			default: {
 				// NOOP
@@ -230,15 +269,19 @@ function parts_specificity(first: SelectorNode | null, until_combinator = false)
 	return [a, b, c]
 }
 
+// TODO(css-parser): `parse_selector()` returns `null` for blank or invalid input, despite its type
 export function get_specificity(selector: Selector): Specificity {
 	return parts_specificity(selector.first_child)
 }
 
 // The most specific selector of a list, like the argument of `:is()`
-function list_specificity(list: SelectorList): Specificity {
+// TODO(css-parser): forgiving lists stop at the first invalid selector: `:is(..a, .b)` loses `.b`
+function list_specificity(list: SelectorList, without_pseudo_elements = false): Specificity {
 	const specificities: Specificity[] = []
 	list.for_each(function (selector) {
-		specificities.push(get_specificity(selector))
+		if (!without_pseudo_elements || !has_pseudo_element(selector)) {
+			specificities.push(get_specificity(selector))
+		}
 	})
 	return max_specificity(specificities)
 }
