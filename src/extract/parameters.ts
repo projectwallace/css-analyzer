@@ -32,7 +32,7 @@ export function extract_parameters(node: CSSNode): NamedMatch[] {
 	for (const parameter of get_parameters(node)) {
 		const name = parameter.name
 		// The match covers the name only, not the type or default
-		matches.push(Object.assign(to_match(parameter, { length: name.length }), { name }))
+		matches.push({ ...to_match(parameter, { length: name.length }), name })
 	}
 	return matches
 }
