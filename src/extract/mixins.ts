@@ -1,4 +1,10 @@
-import { type Atrule, type CSSNode, is_atrule, str_equals } from '@projectwallace/css-parser'
+import {
+	type Atrule,
+	type CSSNode,
+	is_atrule,
+	is_custom,
+	str_equals,
+} from '@projectwallace/css-parser'
 import { type NamedMatch, to_match_in } from '../utils/location.ts'
 
 export type CustomMatch = NamedMatch & { kind: 'definition' | 'usage' }
@@ -12,7 +18,7 @@ export function get_prelude_name(node: Atrule): NamedMatch | null {
 	}
 	const end = text.indexOf('(')
 	const name = (end === -1 ? text : text.slice(0, end)).trim()
-	if (!name.startsWith('--')) {
+	if (!is_custom(name)) {
 		return null
 	}
 	const index = text.indexOf(name)

@@ -3,6 +3,7 @@ import {
 	type CSSNode,
 	type Value,
 	is_atrule,
+	is_custom,
 	is_function,
 	str_equals,
 	walk,
@@ -13,7 +14,7 @@ import { type CustomMatch, get_prelude_name } from './mixins.ts'
 
 /** `--name()` in a value is a use of a custom function */
 export function get_function_usage(node: CSSNode): CustomMatch | null {
-	if (!is_function(node) || !node.name.startsWith('--')) {
+	if (!is_function(node) || !is_custom(node.name)) {
 		return null
 	}
 	// The match covers the name only: `--name`
