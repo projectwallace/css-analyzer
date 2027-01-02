@@ -23,12 +23,12 @@ export function get_function_usage(node: CSSNode): CustomMatch | null {
 
 // The uses in a prelude: `@apply` arguments and parameter defaults. Needs parsed at-rule preludes.
 function walk_prelude_usages(node: Atrule, callback: (usage: CustomMatch) => void): void {
+	if (!node.has_prelude) {
+		return
+	}
 	const name = node.name
 	const is_apply = str_equals('apply', name)
-	if (
-		!node.has_prelude ||
-		!(is_apply || str_equals('mixin', name) || str_equals('function', name))
-	) {
+	if (!is_apply && !str_equals('mixin', name) && !str_equals('function', name)) {
 		return
 	}
 	const start = node.prelude.start
