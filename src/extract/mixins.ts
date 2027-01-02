@@ -2,27 +2,25 @@ import {
 	type Atrule,
 	type CSSNode,
 	is_atrule,
-	is_custom,
+	is_atrule_prelude,
+	is_function,
+	is_identifier,
 	str_equals,
 } from '@projectwallace/css-parser'
-import { type NamedMatch, to_match_in } from '../utils/location.ts'
+import { type NamedMatch, to_match } from '../utils/location.ts'
 
 export type CustomMatch = NamedMatch & { kind: 'definition' | 'usage' }
 
-// The name in a prelude like `--name(--a, --b)` or `--name`
+// The name in a prelude like `--name(--a, --b)` or `--name`. Needs parsed at-rule preludes.
+// An invalid prelude is left unparsed, and has no name.
 export function get_prelude_name(node: Atrule): NamedMatch | null {
 	const prelude = node.has_prelude ? node.prelude : undefined
-	const text = prelude?.text
-	if (!prelude || !text) {
+	const first = prelude && is_atrule_prelude(prelude) ? prelude.first_child : null
+	if (!first || !(is_identifier(first) || is_function(first))) {
 		return null
 	}
-	const end = text.indexOf('(')
-	const name = (end === -1 ? text : text.slice(0, end)).trim()
-	if (!is_custom(name)) {
-		return null
-	}
-	const index = text.indexOf(name)
-	return { ...to_match_in(prelude, { index, length: name.length }), name }
+	const name = is_function(first) ? first.name : first.text
+	return { ...to_match(first, { length: name.length }), name }
 }
 
 /** `@mixin --name` is a definition, `@apply --name` a usage */

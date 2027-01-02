@@ -13,6 +13,7 @@ export function mixins(options: CountOptions = {}): CollectorDef<MixinsResult> {
 		const counter = create_counter(without_sequence(options))
 		const tracking = new DefinedUsed()
 		return {
+			parse: { atrule_preludes: true },
 			atrule(node) {
 				for (const { name, kind } of extract_mixins(node)) {
 					if (kind === 'definition') {
